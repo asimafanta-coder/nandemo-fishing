@@ -1,0 +1,803 @@
+{
+ "items": [
+  {
+   "id": "lake",
+   "name": "湖",
+   "description": "桟橋の先から。バスやトラウト、夜明けのイトウ。",
+   "flow": 0,
+   "spool": 0,
+   "castMin": 8,
+   "castMult": 1,
+   "noWater": false,
+   "points": [
+    {
+     "name": "桟橋",
+     "x": 0,
+     "z": -9,
+     "yaw": 0,
+     "boosts": []
+    },
+    {
+     "name": "葦の入江",
+     "x": -103.82,
+     "z": -47.61,
+     "yaw": -0.9,
+     "boosts": [
+      {
+       "fishId": "namazu",
+       "mult": 3
+      },
+      {
+       "fishId": "koi",
+       "mult": 2
+      },
+      {
+       "fishId": "gill",
+       "mult": 1.5
+      }
+     ]
+    },
+    {
+     "name": "岬の岩場",
+     "x": 93.8,
+     "z": -69.77,
+     "yaw": 1,
+     "boosts": [
+      {
+       "fishId": "bass",
+       "mult": 2
+      },
+      {
+       "fishId": "brown",
+       "mult": 2.5
+      },
+      {
+       "fishId": "ito",
+       "mult": 2.5
+      }
+     ]
+    }
+   ],
+   "fish": [
+    "gill",
+    "funa",
+    "bass",
+    "trout",
+    "koi",
+    "namazu",
+    "brown",
+    "ito",
+    "wakasagi",
+    "motsugo",
+    "tanago",
+    "hera",
+    "raigyo",
+    "nigoi",
+    "hasu",
+    "hakuren",
+    "sougyo",
+    "aouo",
+    "unagi",
+    "zarigani",
+    "tenagaebi",
+    "himemasu",
+    "channel",
+    "laketrout",
+    "pike",
+    "muskie",
+    "walleye",
+    "perch",
+    "gar",
+    "uchida",
+    "kanadamo",
+    "aomidoro",
+    "plesiosaurus",
+    "j_boot",
+    "j_can",
+    "j_umbrella",
+    "j_tire",
+    "j_bike",
+    "j_fridge",
+    "j_tv"
+   ],
+   "launch": {
+    "x": 3.2,
+    "z": -8
+   }
+  },
+  {
+   "id": "sea",
+   "name": "海（堤防）",
+   "description": "沖へ延びる堤防の先端。アジからブリまで。",
+   "flow": 0,
+   "spool": 250,
+   "castMin": 8,
+   "castMult": 1,
+   "noWater": false,
+   "points": [
+    {
+     "name": "堤防先端",
+     "x": 0,
+     "z": -32,
+     "yaw": 0,
+     "boosts": [
+      {
+       "fishId": "buri",
+       "mult": 3
+      },
+      {
+       "fishId": "madai",
+       "mult": 2
+      },
+      {
+       "fishId": "atlantis",
+       "mult": 3
+      },
+      {
+       "fishId": "poseidon",
+       "mult": 3
+      }
+     ]
+    },
+    {
+     "name": "堤防の根元",
+     "x": 1.5,
+     "z": 32,
+     "yaw": -1.571,
+     "boosts": [
+      {
+       "fishId": "aji",
+       "mult": 2.5
+      },
+      {
+       "fishId": "kurodai",
+       "mult": 1.5
+      }
+     ]
+    },
+    {
+     "name": "磯（岩場）",
+     "x": -120,
+     "z": 0.29,
+     "yaw": 0,
+     "boosts": [
+      {
+       "fishId": "kasago",
+       "mult": 3
+      },
+      {
+       "fishId": "mebaru",
+       "mult": 3
+      },
+      {
+       "fishId": "kurodai",
+       "mult": 2
+      }
+     ]
+    },
+    {
+     "name": "砂浜",
+     "x": 150,
+     "z": 91.81,
+     "yaw": 0,
+     "boosts": [
+      {
+       "fishId": "hirame",
+       "mult": 4
+      },
+      {
+       "fishId": "suzuki",
+       "mult": 2
+      }
+     ]
+    }
+   ],
+   "fish": [
+    "aji",
+    "mebaru",
+    "kasago",
+    "kurodai",
+    "suzuki",
+    "madai",
+    "hirame",
+    "buri",
+    "atlantis",
+    "poseidon",
+    "hoojiro",
+    "itachi",
+    "aozame",
+    "oomejiro",
+    "nemuribuka",
+    "ubazame",
+    "shirowani",
+    "nitari",
+    "dochizame",
+    "hoshizame",
+    "jinbei",
+    "shironagasu",
+    "nagasu",
+    "zatou",
+    "minku",
+    "shachi",
+    "bandou",
+    "kamairuka",
+    "sunameri",
+    "manta",
+    "tobiei",
+    "hoshiei",
+    "hamafue",
+    "oomonhata",
+    "akahata",
+    "ishigaki",
+    "kyuusen",
+    "houbou",
+    "onikasago",
+    "kamasu",
+    "datsu",
+    "mebachi",
+    "binnaga",
+    "hirasuzuki",
+    "iwashi",
+    "saba",
+    "kisu",
+    "haze",
+    "kawahagi",
+    "umitanago",
+    "mejina",
+    "ishidai",
+    "ainame",
+    "kurosoi",
+    "karei",
+    "tachiuo",
+    "magochi",
+    "aoriika",
+    "yariika",
+    "madako",
+    "shiira",
+    "katsuo",
+    "kihada",
+    "kuromaguro",
+    "kanpachi",
+    "hiramasa",
+    "sawara",
+    "mahata",
+    "kue",
+    "utsubo",
+    "akaei",
+    "nekozame",
+    "yoshikiri",
+    "shumoku",
+    "makajiki",
+    "kurokajiki",
+    "bashou",
+    "gt",
+    "torafugu",
+    "kusafugu",
+    "manbou",
+    "madara",
+    "hokke",
+    "nishin",
+    "sanma",
+    "isaki",
+    "budai",
+    "iseebi",
+    "kurumaebi",
+    "shako",
+    "gazami",
+    "kegani",
+    "zuwai",
+    "taraba",
+    "lobster",
+    "zourie",
+    "wakame",
+    "konbu",
+    "hondawara",
+    "aosa",
+    "ningyo",
+    "megalodon",
+    "mosasaurus",
+    "ichthyosaurus",
+    "j_boot",
+    "j_can",
+    "j_tire",
+    "j_fridge",
+    "j_tv",
+    "murasoi",
+    "ginpo",
+    "takenoko"
+   ],
+   "launch": {
+    "x": 11,
+    "z": -30
+   }
+  },
+  {
+   "id": "river",
+   "name": "渓流（中流）",
+   "description": "開けた広い川原。流れはゆるく、アユやウグイ、大型の外来魚も。",
+   "flow": 0.7,
+   "spool": 0,
+   "castMin": 5,
+   "castMult": 0.72,
+   "noWater": false,
+   "points": [
+    {
+     "name": "川原の岩",
+     "x": 0,
+     "z": -3,
+     "yaw": 0,
+     "boosts": []
+    },
+    {
+     "name": "深いトロ場",
+     "x": -140,
+     "z": -13.76,
+     "yaw": 0,
+     "boosts": [
+      {
+       "fishId": "koi",
+       "mult": 2.5
+      },
+      {
+       "fishId": "trout",
+       "mult": 2
+      },
+      {
+       "fishId": "chouzame",
+       "mult": 3
+      },
+      {
+       "fishId": "king",
+       "mult": 2
+      }
+     ]
+    },
+    {
+     "name": "下流の瀬",
+     "x": 160,
+     "z": 3.81,
+     "yaw": 0,
+     "boosts": [
+      {
+       "fishId": "ayu",
+       "mult": 4
+      },
+      {
+       "fishId": "oikawa",
+       "mult": 2
+      },
+      {
+       "fishId": "ugui",
+       "mult": 1.5
+      }
+     ]
+    }
+   ],
+   "fish": [
+    "ugui",
+    "oikawa",
+    "ayu",
+    "yamame",
+    "trout",
+    "koi",
+    "kawamutsu",
+    "aburahaya",
+    "dojou",
+    "yoshinobori",
+    "unagi",
+    "mokuzugani",
+    "satsuki",
+    "brook",
+    "shirozake",
+    "karafuto",
+    "steelhead",
+    "king",
+    "chouzame",
+    "nileperch",
+    "tigerfish",
+    "mekong",
+    "numaebi",
+    "baikamo",
+    "kappa",
+    "spinosaurus",
+    "j_boot",
+    "j_can",
+    "j_umbrella",
+    "j_tire",
+    "j_bike"
+   ],
+   "launch": null
+  },
+  {
+   "id": "upstream",
+   "name": "上流（源流）",
+   "description": "狭い谷の奥、滝つぼと大岩。流れが速く冷たい水にイワナやヤマメが潜む。",
+   "flow": 1.3,
+   "spool": 0,
+   "castMin": 3,
+   "castMult": 0.34,
+   "noWater": false,
+   "points": [
+    {
+     "name": "岩場の淵",
+     "x": 0,
+     "z": -1.2,
+     "yaw": 0,
+     "boosts": [
+      {
+       "fishId": "yamame",
+       "mult": 2
+      },
+      {
+       "fishId": "amago",
+       "mult": 2
+      }
+     ]
+    },
+    {
+     "name": "滝つぼ",
+     "x": -50,
+     "z": -5.19,
+     "yaw": 1.221,
+     "boosts": [
+      {
+       "fishId": "iwana",
+       "mult": 3
+      },
+      {
+       "fishId": "yamatoiwana",
+       "mult": 2.5
+      },
+      {
+       "fishId": "gogi",
+       "mult": 2.5
+      },
+      {
+       "fishId": "sakura",
+       "mult": 3
+      }
+     ]
+    },
+    {
+     "name": "源流の瀬",
+     "x": 55,
+     "z": 1.15,
+     "yaw": 0,
+     "boosts": [
+      {
+       "fishId": "kajika",
+       "mult": 3
+      },
+      {
+       "fishId": "oshorokoma",
+       "mult": 2.5
+      },
+      {
+       "fishId": "sawagani",
+       "mult": 2.5
+      }
+     ]
+    }
+   ],
+   "fish": [
+    "iwana",
+    "sakura",
+    "kajika",
+    "amago",
+    "yamame",
+    "oshorokoma",
+    "yamatoiwana",
+    "gogi",
+    "sawagani",
+    "yoshinobori",
+    "kawanori",
+    "kappa",
+    "j_boot",
+    "j_can"
+   ],
+   "launch": null
+  },
+  {
+   "id": "ice",
+   "name": "氷上の湖",
+   "description": "凍った湖の上。穴を開けてワカサギ釣り。穴釣り竿が必要。",
+   "flow": 0,
+   "spool": 0,
+   "castMin": 8,
+   "castMult": 1,
+   "noWater": true,
+   "points": [
+    {
+     "name": "釣り小屋の前",
+     "x": 0,
+     "z": -40,
+     "yaw": 3.142,
+     "boosts": [
+      {
+       "fishId": "wakasagi",
+       "mult": 1.5
+      }
+     ]
+    },
+    {
+     "name": "岸近くの浅場",
+     "x": -70,
+     "z": -60,
+     "yaw": 1.571,
+     "boosts": [
+      {
+       "fishId": "ugui",
+       "mult": 2
+      },
+      {
+       "fishId": "kajika",
+       "mult": 2
+      },
+      {
+       "fishId": "chika",
+       "mult": 2
+      }
+     ]
+    },
+    {
+     "name": "湖の真ん中（深場）",
+     "x": 10,
+     "z": -130,
+     "yaw": 0,
+     "boosts": [
+      {
+       "fishId": "himemasu",
+       "mult": 3
+      },
+      {
+       "fishId": "amemasu",
+       "mult": 3
+      },
+      {
+       "fishId": "ito",
+       "mult": 3
+      }
+     ]
+    }
+   ],
+   "fish": [
+    "wakasagi",
+    "chika",
+    "himemasu",
+    "trout",
+    "ugui",
+    "kajika",
+    "amemasu",
+    "ito",
+    "j_boot",
+    "j_can"
+   ],
+   "launch": null
+  },
+  {
+   "id": "amazon",
+   "name": "アマゾン",
+   "description": "熱帯の大河と密林。ピラルクやピラニア、川にすむイルカも。",
+   "flow": 0.25,
+   "spool": 200,
+   "castMin": 8,
+   "castMult": 1,
+   "noWater": false,
+   "points": [
+    {
+     "name": "木の桟橋",
+     "x": 0,
+     "z": -7,
+     "yaw": 0,
+     "boosts": []
+    },
+    {
+     "name": "水没林の入り江",
+     "x": -120,
+     "z": -24.74,
+     "yaw": 0,
+     "boosts": [
+      {
+       "fishId": "arowana",
+       "mult": 3
+      },
+      {
+       "fishId": "oscar",
+       "mult": 2
+      },
+      {
+       "fishId": "potamo",
+       "mult": 2
+      },
+      {
+       "fishId": "denkiunagi",
+       "mult": 2
+      }
+     ]
+    },
+    {
+     "name": "大河の本流",
+     "x": 140,
+     "z": 10.9,
+     "yaw": 0,
+     "boosts": [
+      {
+       "fishId": "pirarucu",
+       "mult": 2.5
+      },
+      {
+       "fishId": "jau",
+       "mult": 3
+      },
+      {
+       "fishId": "redtail",
+       "mult": 2
+      },
+      {
+       "fishId": "boto",
+       "mult": 3
+      }
+     ]
+    }
+   ],
+   "fish": [
+    "pirarucu",
+    "piranha",
+    "dorado",
+    "peacock",
+    "redtail",
+    "arowana",
+    "trairao",
+    "cachorro",
+    "oscar",
+    "boto",
+    "denkiunagi",
+    "potamo",
+    "tambaqui",
+    "jau"
+   ],
+   "launch": {
+    "x": 5,
+    "z": -12
+   }
+  },
+  {
+   "id": "harbor",
+   "name": "港",
+   "description": "漁船が並ぶ岸壁。夜は常夜灯の下にアジやイカが集まる。",
+   "flow": 0,
+   "spool": 0,
+   "castMin": 8,
+   "castMult": 1,
+   "noWater": false,
+   "points": [
+    {
+     "name": "岸壁",
+     "x": 0,
+     "z": 1.2,
+     "yaw": 0,
+     "boosts": []
+    },
+    {
+     "name": "船だまり",
+     "x": 90,
+     "z": 1.2,
+     "yaw": 0,
+     "boosts": [
+      {
+       "fishId": "kurodai",
+       "mult": 2.5
+      },
+      {
+       "fishId": "bora",
+       "mult": 2
+      },
+      {
+       "fishId": "haze",
+       "mult": 2
+      },
+      {
+       "fishId": "mejina",
+       "mult": 2
+      }
+     ]
+    },
+    {
+     "name": "常夜灯の下",
+     "x": -70,
+     "z": 1.2,
+     "yaw": 0,
+     "boosts": [
+      {
+       "fishId": "aji",
+       "mult": 2.5
+      },
+      {
+       "fishId": "mebaru",
+       "mult": 2.5
+      },
+      {
+       "fishId": "tachiuo",
+       "mult": 3
+      },
+      {
+       "fishId": "aoriika",
+       "mult": 3
+      }
+     ]
+    }
+   ],
+   "fish": [
+    "aji",
+    "saba",
+    "iwashi",
+    "mebaru",
+    "kasago",
+    "kurodai",
+    "suzuki",
+    "tachiuo",
+    "haze",
+    "umitanago",
+    "aoriika",
+    "madako",
+    "kurosoi",
+    "mejina",
+    "aosa",
+    "j_can",
+    "j_boot",
+    "j_tire",
+    "j_bike",
+    "anago",
+    "bora",
+    "nenbutsu"
+   ],
+   "launch": null
+  },
+  {
+   "id": "deep",
+   "name": "深海（海の沖・船の上）",
+   "description": "海で船に乗り、水深12m以上の場所で深海竿と深海リールを使うと釣れる",
+   "flow": 0,
+   "spool": 1500,
+   "castMin": 8,
+   "castMult": 1,
+   "noWater": false,
+   "points": [],
+   "fish": [
+    "kinmedai",
+    "akamutsu",
+    "akoudai",
+    "gindara",
+    "aburabouzu",
+    "yumekasago",
+    "chouchin",
+    "mitsukuri",
+    "rabuka",
+    "ryuuguu",
+    "daiouika",
+    "mendako",
+    "gusokumushi",
+    "demenigisu",
+    "onikinme",
+    "hoteieso",
+    "yokozuna",
+    "coelacanth",
+    "benizuwai",
+    "takaashi",
+    "mizuuo",
+    "sokodara",
+    "nutaunagi",
+    "ginzame",
+    "kagurazame",
+    "ondenzame",
+    "fukurouna",
+    "makkou",
+    "megamouth",
+    "kuromutsu",
+    "beniakou",
+    "botanebi"
+   ],
+   "launch": null
+  }
+ ]
+}

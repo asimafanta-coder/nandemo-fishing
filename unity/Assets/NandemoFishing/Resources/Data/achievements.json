@@ -1,0 +1,214 @@
+{
+ "items": [
+  {
+   "id": "first",
+   "name": "はじめての一匹",
+   "description": "何か1つ釣る",
+   "reward": 500,
+   "title": "釣り初心者"
+  },
+  {
+   "id": "sp10",
+   "name": "図鑑10種",
+   "description": "10種類を釣る",
+   "reward": 3000,
+   "title": "見習い釣り師"
+  },
+  {
+   "id": "sp50",
+   "name": "図鑑50種",
+   "description": "50種類を釣る",
+   "reward": 20000,
+   "title": "一人前の釣り師"
+  },
+  {
+   "id": "sp100",
+   "name": "図鑑100種",
+   "description": "100種類を釣る",
+   "reward": 80000,
+   "title": "名人"
+  },
+  {
+   "id": "sp200",
+   "name": "図鑑200種",
+   "description": "200種類を釣る",
+   "reward": 300000,
+   "title": "釣り仙人"
+  },
+  {
+   "id": "c_lake",
+   "name": "湖コンプリート",
+   "description": "湖の生き物をすべて（ごみ・海藻・レア除く）",
+   "reward": 50000,
+   "title": "湖の主"
+  },
+  {
+   "id": "c_sea",
+   "name": "海コンプリート",
+   "description": "海の生き物をすべて",
+   "reward": 150000,
+   "title": "海の主"
+  },
+  {
+   "id": "c_river",
+   "name": "渓流コンプリート",
+   "description": "渓流の生き物をすべて",
+   "reward": 50000,
+   "title": "渓流の主"
+  },
+  {
+   "id": "c_up",
+   "name": "上流コンプリート",
+   "description": "上流の生き物をすべて",
+   "reward": 50000,
+   "title": "源流の主"
+  },
+  {
+   "id": "c_ice",
+   "name": "氷上コンプリート",
+   "description": "氷上の生き物をすべて",
+   "reward": 50000,
+   "title": "氷上の達人"
+  },
+  {
+   "id": "c_amz",
+   "name": "アマゾンコンプリート",
+   "description": "アマゾンの生き物をすべて",
+   "reward": 100000,
+   "title": "密林の主"
+  },
+  {
+   "id": "c_hb",
+   "name": "港コンプリート",
+   "description": "港の生き物をすべて",
+   "reward": 30000,
+   "title": "港の常連"
+  },
+  {
+   "id": "c_deep",
+   "name": "深海コンプリート",
+   "description": "深海の生き物をすべて",
+   "reward": 150000,
+   "title": "深淵をのぞく者"
+  },
+  {
+   "id": "legend1",
+   "name": "伝説レア",
+   "description": "伝説レアを1体",
+   "reward": 100000,
+   "title": "伝説を釣った者"
+  },
+  {
+   "id": "myth",
+   "name": "幻レアすべて",
+   "description": "河童と人魚",
+   "reward": 200000,
+   "title": "幻を見た者"
+  },
+  {
+   "id": "ancient",
+   "name": "古代レアすべて",
+   "description": "メガロドンと太古の海竜・恐竜",
+   "reward": 500000,
+   "title": "古代の覇者"
+  },
+  {
+   "id": "whale",
+   "name": "クジラ釣り",
+   "description": "クジラかイルカを1頭",
+   "reward": 50000,
+   "title": "クジラ釣り"
+  },
+  {
+   "id": "shark5",
+   "name": "サメ5種",
+   "description": "サメを5種類",
+   "reward": 30000,
+   "title": "サメハンター"
+  },
+  {
+   "id": "crust5",
+   "name": "甲殻類5種",
+   "description": "カニ・エビを5種類",
+   "reward": 10000,
+   "title": "カニエビ博士"
+  },
+  {
+   "id": "junk20",
+   "name": "おそうじ",
+   "description": "ごみを20個回収",
+   "reward": 20000,
+   "title": "水辺のおそうじ係"
+  },
+  {
+   "id": "kg10",
+   "name": "10kg超え",
+   "description": "10kg以上を1匹",
+   "reward": 5000,
+   "title": "大物釣り"
+  },
+  {
+   "id": "kg100",
+   "name": "100kg超え",
+   "description": "100kg以上を1匹",
+   "reward": 30000,
+   "title": "怪物釣り"
+  },
+  {
+   "id": "t1",
+   "name": "1トン超え",
+   "description": "1t以上を1匹",
+   "reward": 100000,
+   "title": "巨獣ハンター"
+  },
+  {
+   "id": "craft1",
+   "name": "はじめてのクラフト",
+   "description": "クラフト竿を1本作る（買う）",
+   "reward": 3000,
+   "title": "DIY釣り師"
+  },
+  {
+   "id": "craftall",
+   "name": "クラフト竿コンプリート",
+   "description": "クラフト竿をすべてそろえる",
+   "reward": 100000,
+   "title": "匠の手"
+  },
+  {
+   "id": "bat1",
+   "name": "バトル初勝利",
+   "description": "魚バトルで1回勝つ",
+   "reward": 5000,
+   "title": "バトルデビュー"
+  },
+  {
+   "id": "bat20",
+   "name": "バトル20勝",
+   "description": "魚バトルで20回勝つ",
+   "reward": 60000,
+   "title": "水中の格闘家"
+  },
+  {
+   "id": "batall",
+   "name": "全水域制覇",
+   "description": "海・川・湖・アマゾンのすべてで勝つ",
+   "reward": 80000,
+   "title": "水域の覇者"
+  },
+  {
+   "id": "win1",
+   "name": "大会優勝",
+   "description": "大会で1回優勝",
+   "reward": 20000,
+   "title": "チャンピオン"
+  },
+  {
+   "id": "win5",
+   "name": "5回優勝",
+   "description": "大会で5回優勝",
+   "reward": 100000,
+   "title": "グランドチャンピオン"
+  }
+ ]
+}

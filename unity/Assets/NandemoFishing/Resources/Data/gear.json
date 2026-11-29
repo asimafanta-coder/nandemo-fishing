@@ -1,0 +1,732 @@
+{
+ "rods": [
+  {
+   "id": "r_",
+   "name": "おさがりの竿",
+   "price": 0,
+   "rank": -1,
+   "kind": "rod",
+   "deep": false,
+   "hole": false,
+   "special": false
+  },
+  {
+   "id": "rhole",
+   "name": "穴釣り竿",
+   "price": 3000,
+   "rank": 1,
+   "kind": "rod",
+   "deep": false,
+   "hole": true,
+   "special": false
+  },
+  {
+   "id": "r0",
+   "name": "竹の延べ竿",
+   "price": 100,
+   "rank": 0,
+   "kind": "rod",
+   "deep": false,
+   "hole": false,
+   "special": false
+  },
+  {
+   "id": "r1",
+   "name": "グラスロッド",
+   "price": 220,
+   "rank": 1,
+   "kind": "rod",
+   "deep": false,
+   "hole": false,
+   "special": false
+  },
+  {
+   "id": "r2",
+   "name": "カーボンロッド",
+   "price": 460,
+   "rank": 2,
+   "kind": "rod",
+   "deep": false,
+   "hole": false,
+   "special": false
+  },
+  {
+   "id": "r3",
+   "name": "シーバスロッド",
+   "price": 1000,
+   "rank": 3,
+   "kind": "rod",
+   "deep": false,
+   "hole": false,
+   "special": false
+  },
+  {
+   "id": "r4",
+   "name": "ジギングロッド",
+   "price": 2200,
+   "rank": 4,
+   "kind": "rod",
+   "deep": false,
+   "hole": false,
+   "special": false
+  },
+  {
+   "id": "r5",
+   "name": "磯竿「匠」",
+   "price": 4600,
+   "rank": 5,
+   "kind": "rod",
+   "deep": false,
+   "hole": false,
+   "special": false
+  },
+  {
+   "id": "r6",
+   "name": "チタンロッド",
+   "price": 10000,
+   "rank": 6,
+   "kind": "rod",
+   "deep": false,
+   "hole": false,
+   "special": false
+  },
+  {
+   "id": "r7",
+   "name": "名竿「龍神」",
+   "price": 22000,
+   "rank": 7,
+   "kind": "rod",
+   "deep": false,
+   "hole": false,
+   "special": false
+  },
+  {
+   "id": "r8",
+   "name": "黄金ロッド",
+   "price": 46000,
+   "rank": 8,
+   "kind": "rod",
+   "deep": false,
+   "hole": false,
+   "special": false
+  },
+  {
+   "id": "r9",
+   "name": "海神の竿",
+   "price": 300000,
+   "rank": 9,
+   "kind": "rod",
+   "deep": false,
+   "hole": false,
+   "special": false
+  },
+  {
+   "id": "rd",
+   "name": "深海竿「深淵」",
+   "price": 5000,
+   "rank": 3,
+   "kind": "rod",
+   "deep": true,
+   "hole": false,
+   "special": false
+  }
+ ],
+ "reels": [
+  {
+   "id": "c_",
+   "name": "古いリール",
+   "price": 0,
+   "rank": -1,
+   "kind": "reel",
+   "deep": false,
+   "hole": false,
+   "special": false
+  },
+  {
+   "id": "c0",
+   "name": "小型スピニングリール",
+   "price": 100,
+   "rank": 0,
+   "kind": "reel",
+   "deep": false,
+   "hole": false,
+   "special": false
+  },
+  {
+   "id": "c1",
+   "name": "ドラグ付きスピニング",
+   "price": 220,
+   "rank": 1,
+   "kind": "reel",
+   "deep": false,
+   "hole": false,
+   "special": false
+  },
+  {
+   "id": "c2",
+   "name": "ベイトリール",
+   "price": 460,
+   "rank": 2,
+   "kind": "reel",
+   "deep": false,
+   "hole": false,
+   "special": false
+  },
+  {
+   "id": "c3",
+   "name": "大型スピニングリール",
+   "price": 1000,
+   "rank": 3,
+   "kind": "reel",
+   "deep": false,
+   "hole": false,
+   "special": false
+  },
+  {
+   "id": "c4",
+   "name": "両軸リール",
+   "price": 2200,
+   "rank": 4,
+   "kind": "reel",
+   "deep": false,
+   "hole": false,
+   "special": false
+  },
+  {
+   "id": "c5",
+   "name": "ハイギアリール",
+   "price": 4600,
+   "rank": 5,
+   "kind": "reel",
+   "deep": false,
+   "hole": false,
+   "special": false
+  },
+  {
+   "id": "c6",
+   "name": "チタンリール",
+   "price": 10000,
+   "rank": 6,
+   "kind": "reel",
+   "deep": false,
+   "hole": false,
+   "special": false
+  },
+  {
+   "id": "c7",
+   "name": "名機「疾風」",
+   "price": 22000,
+   "rank": 7,
+   "kind": "reel",
+   "deep": false,
+   "hole": false,
+   "special": false
+  },
+  {
+   "id": "c8",
+   "name": "黄金リール",
+   "price": 46000,
+   "rank": 8,
+   "kind": "reel",
+   "deep": false,
+   "hole": false,
+   "special": false
+  },
+  {
+   "id": "c9",
+   "name": "海神のリール",
+   "price": 300000,
+   "rank": 9,
+   "kind": "reel",
+   "deep": false,
+   "hole": false,
+   "special": false
+  },
+  {
+   "id": "cd",
+   "name": "深海用電動リール",
+   "price": 5000,
+   "rank": 3,
+   "kind": "reel",
+   "deep": true,
+   "hole": false,
+   "special": false
+  }
+ ],
+ "hooks": [
+  {
+   "id": "h_",
+   "name": "さびた針",
+   "price": 0,
+   "rank": -1,
+   "kind": "hook",
+   "deep": false,
+   "hole": false,
+   "special": false
+  },
+  {
+   "id": "h0",
+   "name": "袖針",
+   "price": 100,
+   "rank": 0,
+   "kind": "hook",
+   "deep": false,
+   "hole": false,
+   "special": false
+  },
+  {
+   "id": "h1",
+   "name": "丸セイゴ針",
+   "price": 220,
+   "rank": 1,
+   "kind": "hook",
+   "deep": false,
+   "hole": false,
+   "special": false
+  },
+  {
+   "id": "h2",
+   "name": "チヌ針",
+   "price": 460,
+   "rank": 2,
+   "kind": "hook",
+   "deep": false,
+   "hole": false,
+   "special": false
+  },
+  {
+   "id": "h3",
+   "name": "伊勢尼針",
+   "price": 1000,
+   "rank": 3,
+   "kind": "hook",
+   "deep": false,
+   "hole": false,
+   "special": false
+  },
+  {
+   "id": "h4",
+   "name": "ムツ針",
+   "price": 2200,
+   "rank": 4,
+   "kind": "hook",
+   "deep": false,
+   "hole": false,
+   "special": false
+  },
+  {
+   "id": "h5",
+   "name": "ヒラマサ針",
+   "price": 4600,
+   "rank": 5,
+   "kind": "hook",
+   "deep": false,
+   "hole": false,
+   "special": false
+  },
+  {
+   "id": "h6",
+   "name": "強化カン付き針",
+   "price": 10000,
+   "rank": 6,
+   "kind": "hook",
+   "deep": false,
+   "hole": false,
+   "special": false
+  },
+  {
+   "id": "h7",
+   "name": "名人の針",
+   "price": 22000,
+   "rank": 7,
+   "kind": "hook",
+   "deep": false,
+   "hole": false,
+   "special": false
+  },
+  {
+   "id": "h8",
+   "name": "黄金の針",
+   "price": 46000,
+   "rank": 8,
+   "kind": "hook",
+   "deep": false,
+   "hole": false,
+   "special": false
+  },
+  {
+   "id": "h9",
+   "name": "海神の針",
+   "price": 300000,
+   "rank": 9,
+   "kind": "hook",
+   "deep": false,
+   "hole": false,
+   "special": false
+  },
+  {
+   "id": "hd",
+   "name": "深海針",
+   "price": 5000,
+   "rank": 3,
+   "kind": "hook",
+   "deep": true,
+   "hole": false,
+   "special": false
+  }
+ ],
+ "lures": [
+  {
+   "id": "l0",
+   "name": "スプーン",
+   "price": 100,
+   "rank": 0,
+   "kind": "lure",
+   "deep": false,
+   "hole": false,
+   "special": false
+  },
+  {
+   "id": "l1",
+   "name": "スピナー",
+   "price": 220,
+   "rank": 1,
+   "kind": "lure",
+   "deep": false,
+   "hole": false,
+   "special": false
+  },
+  {
+   "id": "l2",
+   "name": "ミノー",
+   "price": 460,
+   "rank": 2,
+   "kind": "lure",
+   "deep": false,
+   "hole": false,
+   "special": false
+  },
+  {
+   "id": "l3",
+   "name": "クランクベイト",
+   "price": 1000,
+   "rank": 3,
+   "kind": "lure",
+   "deep": false,
+   "hole": false,
+   "special": false
+  },
+  {
+   "id": "l4",
+   "name": "バイブレーション",
+   "price": 2200,
+   "rank": 4,
+   "kind": "lure",
+   "deep": false,
+   "hole": false,
+   "special": false
+  },
+  {
+   "id": "l5",
+   "name": "ワーム＆ジグヘッド",
+   "price": 4600,
+   "rank": 5,
+   "kind": "lure",
+   "deep": false,
+   "hole": false,
+   "special": false
+  },
+  {
+   "id": "l6",
+   "name": "メタルジグ",
+   "price": 10000,
+   "rank": 6,
+   "kind": "lure",
+   "deep": false,
+   "hole": false,
+   "special": false
+  },
+  {
+   "id": "l7",
+   "name": "名人ミノー",
+   "price": 22000,
+   "rank": 7,
+   "kind": "lure",
+   "deep": false,
+   "hole": false,
+   "special": false
+  },
+  {
+   "id": "l8",
+   "name": "黄金スプーン",
+   "price": 46000,
+   "rank": 8,
+   "kind": "lure",
+   "deep": false,
+   "hole": false,
+   "special": false
+  },
+  {
+   "id": "l9",
+   "name": "海神のルアー",
+   "price": 300000,
+   "rank": 9,
+   "kind": "lure",
+   "deep": false,
+   "hole": false,
+   "special": false
+  }
+ ],
+ "baits": [
+  {
+   "id": "b_",
+   "name": "古いミミズ",
+   "price": 0,
+   "rank": -1,
+   "kind": "bait",
+   "deep": false,
+   "hole": false,
+   "special": false
+  },
+  {
+   "id": "b0",
+   "name": "パン",
+   "price": 100,
+   "rank": 0,
+   "kind": "bait",
+   "deep": false,
+   "hole": false,
+   "special": false
+  },
+  {
+   "id": "b1",
+   "name": "練りエサ",
+   "price": 220,
+   "rank": 1,
+   "kind": "bait",
+   "deep": false,
+   "hole": false,
+   "special": false
+  },
+  {
+   "id": "b2",
+   "name": "ミミズ",
+   "price": 460,
+   "rank": 2,
+   "kind": "bait",
+   "deep": false,
+   "hole": false,
+   "special": false
+  },
+  {
+   "id": "b3",
+   "name": "サシ",
+   "price": 1000,
+   "rank": 3,
+   "kind": "bait",
+   "deep": false,
+   "hole": false,
+   "special": false
+  },
+  {
+   "id": "b4",
+   "name": "オキアミ",
+   "price": 2200,
+   "rank": 4,
+   "kind": "bait",
+   "deep": false,
+   "hole": false,
+   "special": false
+  },
+  {
+   "id": "b5",
+   "name": "イクラ",
+   "price": 4600,
+   "rank": 5,
+   "kind": "bait",
+   "deep": false,
+   "hole": false,
+   "special": false
+  },
+  {
+   "id": "b6",
+   "name": "生きエビ",
+   "price": 10000,
+   "rank": 6,
+   "kind": "bait",
+   "deep": false,
+   "hole": false,
+   "special": false
+  },
+  {
+   "id": "b7",
+   "name": "活きアジ",
+   "price": 22000,
+   "rank": 7,
+   "kind": "bait",
+   "deep": false,
+   "hole": false,
+   "special": false
+  },
+  {
+   "id": "b8",
+   "name": "秘伝の練りエサ",
+   "price": 46000,
+   "rank": 8,
+   "kind": "bait",
+   "deep": false,
+   "hole": false,
+   "special": false
+  },
+  {
+   "id": "b9",
+   "name": "黄金のエサ",
+   "price": 99999,
+   "rank": 9,
+   "kind": "bait",
+   "deep": false,
+   "hole": false,
+   "special": false
+  },
+  {
+   "id": "bkyuuri",
+   "name": "キュウリ",
+   "price": 500,
+   "rank": 0,
+   "kind": "bait",
+   "deep": false,
+   "hole": false,
+   "special": true
+  }
+ ],
+ "boats": [
+  {
+   "id": "boat0",
+   "name": "ゴムボート",
+   "price": 5000,
+   "speed": 3,
+   "range": 120,
+   "length": 2.6,
+   "color": "#e08a2a",
+   "rank": 0
+  },
+  {
+   "id": "boat1",
+   "name": "手こぎボート",
+   "price": 20000,
+   "speed": 4.5,
+   "range": 250,
+   "length": 3.4,
+   "color": "#c9cdd1",
+   "rank": 1
+  },
+  {
+   "id": "boat2",
+   "name": "小型モーターボート",
+   "price": 70000,
+   "speed": 7,
+   "range": 500,
+   "length": 4.6,
+   "color": "#f2f2f2",
+   "rank": 2
+  },
+  {
+   "id": "boat3",
+   "name": "釣り船",
+   "price": 260000,
+   "speed": 10,
+   "range": 900,
+   "length": 6.5,
+   "color": "#ffffff",
+   "rank": 3
+  },
+  {
+   "id": "boat4",
+   "name": "大型クルーザー",
+   "price": 1000000,
+   "speed": 14,
+   "range": 1500,
+   "length": 9,
+   "color": "#f5f5f7",
+   "rank": 4
+  }
+ ],
+ "tools": [
+  {
+   "id": "finder",
+   "name": "魚群探知機",
+   "price": 30000,
+   "effect": "船の上や氷の上で、水深と魚の群れの方向・距離が分かる。群れの近くに仕掛けを入れると、よく釣れて群れの魚が出やすい"
+  },
+  {
+   "id": "stand",
+   "name": "置き竿スタンド",
+   "price": 1500,
+   "effect": "待ち中にFで竿を置ける。魚がかかると鈴が鳴り、15秒以内に手に取ればやり取り開始"
+  }
+ ],
+ "lureStyles": [
+  {
+   "name": "ただ巻き（一定の速さ）",
+   "style": "steady",
+   "low": 0.5,
+   "high": 1.4
+  },
+  {
+   "name": "ただ巻き（一定の速さ）",
+   "style": "steady",
+   "low": 0.7,
+   "high": 1.6
+  },
+  {
+   "name": "ただ巻き＋時々トゥイッチ",
+   "style": "twitch",
+   "low": 0.5,
+   "high": 1.2
+  },
+  {
+   "name": "やや速めのただ巻き",
+   "style": "steady",
+   "low": 0.9,
+   "high": 1.9
+  },
+  {
+   "name": "速巻き（連打）",
+   "style": "steady",
+   "low": 1.4,
+   "high": 2.8
+  },
+  {
+   "name": "リフト＆フォール（持ち上げて沈める）",
+   "style": "lift",
+   "low": 0.15,
+   "high": 0.7
+  },
+  {
+   "name": "ジャーク（しゃくりを繰り返す）",
+   "style": "jig",
+   "low": 0.3,
+   "high": 1.6
+  },
+  {
+   "name": "ただ巻き＋時々トゥイッチ",
+   "style": "twitch",
+   "low": 0.4,
+   "high": 1.4
+  },
+  {
+   "name": "ただ巻き（速さは広め）",
+   "style": "steady",
+   "low": 0.4,
+   "high": 1.9
+  },
+  {
+   "name": "どんな巻き方でも反応",
+   "style": "any",
+   "low": 0.2,
+   "high": 2.8
+  }
+ ],
+ "baitPack": 20,
+ "legendPrice": 3000000
+}

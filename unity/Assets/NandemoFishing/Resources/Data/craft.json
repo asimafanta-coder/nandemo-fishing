@@ -1,0 +1,334 @@
+{
+ "materials": [
+  {
+   "id": "m_stick",
+   "name": "木の枝",
+   "price": 50,
+   "color": "#7a5432"
+  },
+  {
+   "id": "m_bamboo",
+   "name": "竹",
+   "price": 150,
+   "color": "#7a9a3a"
+  },
+  {
+   "id": "m_drift",
+   "name": "流木",
+   "price": 1500,
+   "color": "#a89a86"
+  },
+  {
+   "id": "m_vine",
+   "name": "つる",
+   "price": 500,
+   "color": "#3a6a2a"
+  },
+  {
+   "id": "m_line",
+   "name": "古い釣り糸",
+   "price": 100,
+   "color": "#e8eef0"
+  },
+  {
+   "id": "m_can",
+   "name": "空き缶",
+   "price": 100,
+   "color": "#c0302a"
+  },
+  {
+   "id": "m_feather",
+   "name": "鳥の羽根",
+   "price": 1500,
+   "color": "#f0f0ea"
+  },
+  {
+   "id": "m_shell",
+   "name": "貝がら",
+   "price": 1500,
+   "color": "#e8b8a8"
+  },
+  {
+   "id": "m_bone",
+   "name": "魚の骨",
+   "price": 2500,
+   "color": "#efe6d2"
+  },
+  {
+   "id": "m_wire",
+   "name": "針金",
+   "price": 6000,
+   "color": "#9aa0a6"
+  }
+ ],
+ "spawns": [
+  {
+   "location": "lake",
+   "materials": [
+    "m_stick",
+    "m_bamboo",
+    "m_drift",
+    "m_line",
+    "m_can",
+    "m_feather"
+   ]
+  },
+  {
+   "location": "sea",
+   "materials": [
+    "m_drift",
+    "m_line",
+    "m_can",
+    "m_feather",
+    "m_shell",
+    "m_bone"
+   ]
+  },
+  {
+   "location": "river",
+   "materials": [
+    "m_stick",
+    "m_bamboo",
+    "m_drift",
+    "m_vine",
+    "m_line"
+   ]
+  },
+  {
+   "location": "upstream",
+   "materials": [
+    "m_stick",
+    "m_bamboo",
+    "m_vine"
+   ]
+  },
+  {
+   "location": "ice",
+   "materials": [
+    "m_stick",
+    "m_feather",
+    "m_bone"
+   ]
+  },
+  {
+   "location": "amazon",
+   "materials": [
+    "m_stick",
+    "m_vine",
+    "m_drift",
+    "m_bone"
+   ]
+  },
+  {
+   "location": "harbor",
+   "materials": [
+    "m_can",
+    "m_line",
+    "m_wire",
+    "m_shell",
+    "m_bone"
+   ]
+  }
+ ],
+ "rods": [
+  {
+   "id": "cr0",
+   "name": "木の枝の竿",
+   "rank": 0,
+   "price": 300,
+   "perk": "",
+   "biteMult": 1,
+   "strongAt": [],
+   "needs": [
+    {
+     "materialId": "m_stick",
+     "count": 3
+    },
+    {
+     "materialId": "m_line",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "cr1",
+   "name": "手作り竹竿",
+   "rank": 1,
+   "price": 800,
+   "perk": "アタリ +10%",
+   "biteMult": 1.1,
+   "strongAt": [],
+   "needs": [
+    {
+     "materialId": "m_bamboo",
+     "count": 3
+    },
+    {
+     "materialId": "m_line",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "cr2",
+   "name": "流木ロッド",
+   "rank": 3,
+   "price": 3500,
+   "perk": "",
+   "biteMult": 1,
+   "strongAt": [],
+   "needs": [
+    {
+     "materialId": "m_drift",
+     "count": 2
+    },
+    {
+     "materialId": "m_vine",
+     "count": 2
+    },
+    {
+     "materialId": "m_line",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "cr3",
+   "name": "空き缶リール竿",
+   "rank": 4,
+   "price": 6000,
+   "perk": "",
+   "biteMult": 1,
+   "strongAt": [],
+   "needs": [
+    {
+     "materialId": "m_stick",
+     "count": 2
+    },
+    {
+     "materialId": "m_can",
+     "count": 3
+    },
+    {
+     "materialId": "m_line",
+     "count": 3
+    },
+    {
+     "materialId": "m_wire",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "cr4",
+   "name": "羽根飾りの竿",
+   "rank": 4,
+   "price": 9000,
+   "perk": "アタリ +20%",
+   "biteMult": 1.2,
+   "strongAt": [],
+   "needs": [
+    {
+     "materialId": "m_bamboo",
+     "count": 2
+    },
+    {
+     "materialId": "m_feather",
+     "count": 5
+    },
+    {
+     "materialId": "m_line",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "cr5",
+   "name": "骨と貝の竿",
+   "rank": 6,
+   "price": 25000,
+   "perk": "海と港で魚の引き −20%",
+   "biteMult": 1,
+   "strongAt": [
+    "sea",
+    "harbor"
+   ],
+   "needs": [
+    {
+     "materialId": "m_drift",
+     "count": 2
+    },
+    {
+     "materialId": "m_bone",
+     "count": 4
+    },
+    {
+     "materialId": "m_shell",
+     "count": 4
+    },
+    {
+     "materialId": "m_wire",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "cr6",
+   "name": "ジャングルロッド",
+   "rank": 6,
+   "price": 25000,
+   "perk": "アマゾンと渓流で魚の引き −20%",
+   "biteMult": 1,
+   "strongAt": [
+    "amazon",
+    "river",
+    "upstream"
+   ],
+   "needs": [
+    {
+     "materialId": "m_bamboo",
+     "count": 4
+    },
+    {
+     "materialId": "m_vine",
+     "count": 6
+    },
+    {
+     "materialId": "m_bone",
+     "count": 3
+    }
+   ]
+  },
+  {
+   "id": "cr7",
+   "name": "漂流者の大竿",
+   "rank": 8,
+   "price": 70000,
+   "perk": "アタリ +15%",
+   "biteMult": 1.15,
+   "strongAt": [],
+   "needs": [
+    {
+     "materialId": "m_drift",
+     "count": 6
+    },
+    {
+     "materialId": "m_vine",
+     "count": 6
+    },
+    {
+     "materialId": "m_wire",
+     "count": 4
+    },
+    {
+     "materialId": "m_can",
+     "count": 4
+    },
+    {
+     "materialId": "m_line",
+     "count": 6
+    }
+   ]
+  }
+ ]
+}

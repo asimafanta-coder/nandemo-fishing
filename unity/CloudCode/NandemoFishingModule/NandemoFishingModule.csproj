@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Unity Cloud Code（C# モジュール）。お金・釣果・持ち物を書きかえるのはここだけ。
+       パッケージのバージョンは、Unity の「Cloud Code C# モジュール」テンプレートに合わせて変えてください（README 参照）。 -->
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <AssemblyName>NandemoFishingModule</AssemblyName>
+    <RootNamespace>NandemoFishing.Server</RootNamespace>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Com.Unity.Services.CloudCode.Core" Version="0.0.3" />
+    <PackageReference Include="Com.Unity.Services.CloudCode.Apis" Version="0.0.14" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- クライアントと「同じ計算」を使うため、Unity 側の Shared フォルダのコードをそのまま取りこむ -->
+    <Compile Include="../../Assets/NandemoFishing/Scripts/Shared/*.cs" Link="Shared/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../Assets/NandemoFishing/Resources/Data/*.json" LogicalName="Data.%(Filename).json" />
+  </ItemGroup>
+</Project>
