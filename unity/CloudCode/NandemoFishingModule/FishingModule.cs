@@ -22,11 +22,14 @@ namespace NandemoFishing.Server
     public class RecordEntry { public string fishId; public int count; public float maxKg; }
     public class CountEntry { public string id; public int count; }
     public class PendingCatch { public string id, fishId; public float kg, biteDelay, minFight; public int cm, price; public long issued; }
+    public class TrustedDevice { public string hash; public long until; }
     public class PendingBattle { public string id, arena, fishId, foeId; public int level; public ulong seed; public long issued; }
     public class PlayerProfile
     {
         public int money; public List<RecordEntry> records = new(); public List<string> owned = new(); public List<CountEntry> baits = new(); public List<CountEntry> materials = new();
         public List<string> achievements = new(); public List<string> injured = new(); public string title = ""; public int battleWins, pvpWins, junk; public float maxKg;
+        public bool has2fa, needs2fa;   // クライアントに返す表示用
+        public string totpSecret, totpPending; public long totpLastStep = -1; public List<string> backupCodes = new(); public List<TrustedDevice> trusted = new(); public int failCount; public long failUntil;
         public PendingCatch pending; public PendingBattle battle; public long lastBite, lastPickup; public int pickupsToday; public long pickupDay; public string lastPvpSeed = "";
     }
     public class BiteTicket { public string ticketId, fishId; public float kg, biteDelay, minFight; public int cm, price; }
@@ -64,20 +67,114 @@ namespace NandemoFishing.Server
         }
         static Task Save(IExecutionContext ctx, IGameApiClient api, PlayerProfile p, string playerId = null)
             => api.CloudSaveData.SetProtectedItemAsync(ctx, ctx.ServiceToken, ctx.ProjectId, playerId ?? ctx.PlayerId, new SetItemBody(Key, JsonSerializer.Serialize(p, J)));
-        static PlayerProfile Public(PlayerProfile p) { p.pending = null; p.battle = null; return p; }   // 当たり券の中身などは返さない
+        // 当たり券の中身・二段階認証の秘密の鍵などは返さない（コピーを作ってから消す）
+        static PlayerProfile Public(PlayerProfile p, string deviceId = null)
+        {
+            var c = JsonSerializer.Deserialize<PlayerProfile>(JsonSerializer.Serialize(p, J), J);
+            c.has2fa = !string.IsNullOrEmpty(p.totpSecret); c.needs2fa = c.has2fa && !Trusted(p, deviceId);
+            c.pending = null; c.battle = null; c.totpSecret = null; c.totpPending = null; c.backupCodes = null; c.trusted = null; return c;
+        }
+
+        // ---------- 二段階認証 ----------
+        static bool Trusted(PlayerProfile p, string deviceId)
+        {
+            if (string.IsNullOrEmpty(p.totpSecret)) return true;
+            if (string.IsNullOrEmpty(deviceId) || deviceId.Length < 16) return false;
+            var h = Totp.Hash(deviceId); return p.trusted.Any(t => t.hash == h && t.until > Now);
+        }
+        /// <summary>二段階認証をオンにしている人は、確認ずみの端末からしか遊べない（乗っ取られても、お金や魚を動かせない）。</summary>
+        static async Task<PlayerProfile> Guard(IExecutionContext ctx, IGameApiClient api, string deviceId)
+        {
+            var p = await Load(ctx, api);
+            if (!Trusted(p, deviceId)) throw Fail("二段階認証のコードを入れてね");
+            return p;
+        }
+        static bool CheckCode(PlayerProfile p, string secretB32, string code)
+        {
+            if (p.failUntil > Now) throw Fail("まちがいが多いので、10分たってからもう一度ためしてね");
+            long st = Totp.Verify(Totp.FromBase32(secretB32), code, DateTime.UtcNow, p.totpLastStep);
+            if (st >= 0) { p.totpLastStep = st; p.failCount = 0; return true; }
+            var bh = Totp.Hash((code ?? "").Replace("-", "").Replace(" ", "").ToUpperInvariant());   // バックアップコード（1回だけ使える）
+            if (p.backupCodes.Contains(bh)) { p.backupCodes.Remove(bh); p.failCount = 0; return true; }
+            if (++p.failCount >= 5) { p.failCount = 0; p.failUntil = Now + 600000; }
+            return false;
+        }
+
+        /// <summary>設定を始める：秘密の鍵を作り、認証アプリに登録するための文字列とURIを返す。</summary>
+        [CloudCodeFunction("TotpBegin")]
+        public async Task<Dictionary<string, string>> TotpBegin(IExecutionContext ctx, IGameApiClient api, string deviceId, string account)
+        {
+            var p = await Load(ctx, api);
+            if (!string.IsNullOrEmpty(p.totpSecret) && !Trusted(p, deviceId)) throw Fail("二段階認証のコードを入れてね");
+            var b32 = Totp.ToBase32(Totp.NewSecret()); p.totpPending = b32; await Save(ctx, api, p);
+            var name = string.IsNullOrWhiteSpace(account) ? "player" : account.Trim();
+            return new Dictionary<string, string> { { "secret", b32 }, { "uri", Totp.Uri(b32, name.Length > 20 ? name.Substring(0, 20) : name) } };
+        }
+
+        /// <summary>認証アプリのコードで確かめて、オンにする。バックアップコード8個を1回だけ返す。</summary>
+        [CloudCodeFunction("TotpConfirm")]
+        public async Task<List<string>> TotpConfirm(IExecutionContext ctx, IGameApiClient api, string deviceId, string code)
+        {
+            var p = await Load(ctx, api);
+            if (string.IsNullOrEmpty(p.totpPending)) throw Fail("先に「設定を始める」を押してね");
+            p.totpLastStep = -1;
+            if (!CheckCode(p, p.totpPending, code)) { await Save(ctx, api, p); throw Fail("コードがちがう"); }
+            p.totpSecret = p.totpPending; p.totpPending = null;
+            var codes = new List<string>(); p.backupCodes.Clear(); var rng = new Rng(SecureSeed()); const string A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+            for (int i = 0; i < 8; i++) { var c = ""; for (int j = 0; j < 8; j++) c += A[rng.Next(A.Length)]; codes.Add(c.Substring(0, 4) + "-" + c.Substring(4)); p.backupCodes.Add(Totp.Hash(c)); }
+            p.trusted.RemoveAll(t => t.until < Now); if (!string.IsNullOrEmpty(deviceId) && deviceId.Length >= 16) p.trusted.Add(new TrustedDevice { hash = Totp.Hash(deviceId), until = Now + 30L * 86400000 });
+            await Save(ctx, api, p); return codes;
+        }
+
+        /// <summary>新しい端末やログインのたびに：コード（またはバックアップコード）を確かめて、この端末を30日間「確認ずみ」にする。</summary>
+        [CloudCodeFunction("TotpVerify")]
+        public async Task<PlayerProfile> TotpVerify(IExecutionContext ctx, IGameApiClient api, string deviceId, string code)
+        {
+            var p = await Load(ctx, api);
+            if (string.IsNullOrEmpty(p.totpSecret)) return Public(p, deviceId);
+            if (string.IsNullOrEmpty(deviceId) || deviceId.Length < 16) throw Fail("端末の情報がおかしい");
+            if (!CheckCode(p, p.totpSecret, code)) { await Save(ctx, api, p); throw Fail("コードがちがう"); }
+            var h = Totp.Hash(deviceId); p.trusted.RemoveAll(t => t.until < Now || t.hash == h);
+            p.trusted.Add(new TrustedDevice { hash = h, until = Now + 30L * 86400000 }); if (p.trusted.Count > 10) p.trusted.RemoveAt(0);
+            await Save(ctx, api, p); return Public(p, deviceId);
+        }
+
+        /// <summary>オフにする（コードが必要）。確認ずみの端末もすべて忘れる。</summary>
+        [CloudCodeFunction("TotpDisable")]
+        public async Task<PlayerProfile> TotpDisable(IExecutionContext ctx, IGameApiClient api, string deviceId, string code)
+        {
+            var p = await Load(ctx, api);
+            if (string.IsNullOrEmpty(p.totpSecret)) return Public(p, deviceId);
+            if (!CheckCode(p, p.totpSecret, code)) { await Save(ctx, api, p); throw Fail("コードがちがう"); }
+            p.totpSecret = null; p.backupCodes.Clear(); p.trusted.Clear(); await Save(ctx, api, p); return Public(p, deviceId);
+        }
+
+        /// <summary>ほかの端末の「確認ずみ」をすべて取り消す（この端末だけ残す）。乗っ取りが心配なとき用。</summary>
+        [CloudCodeFunction("TotpForgetOtherDevices")]
+        public async Task<PlayerProfile> TotpForgetOtherDevices(IExecutionContext ctx, IGameApiClient api, string deviceId)
+        {
+            var p = await Guard(ctx, api, deviceId); var h = Totp.Hash(deviceId ?? "");
+            p.trusted.RemoveAll(t => t.hash != h); await Save(ctx, api, p); return Public(p, deviceId);
+        }
+
 
         static bool Owns(PlayerProfile p, string id) => string.IsNullOrEmpty(id) || id.EndsWith("_") || p.owned.Contains(id);
         static int Count(List<CountEntry> l, string id) => l.FirstOrDefault(e => e.id == id)?.count ?? 0;
         static void Add(List<CountEntry> l, string id, int n) { var e = l.FirstOrDefault(x => x.id == id); if (e == null) l.Add(new CountEntry { id = id, count = n }); else e.count += n; l.RemoveAll(x => x.count <= 0); }
 
         [CloudCodeFunction("GetProfile")]
-        public async Task<PlayerProfile> GetProfile(IExecutionContext ctx, IGameApiClient api) => Public(await Load(ctx, api));
+        public async Task<PlayerProfile> GetProfile(IExecutionContext ctx, IGameApiClient api, string deviceId)
+        {
+            var p = await Load(ctx, api); var pub = Public(p, deviceId);
+            if (pub.needs2fa) return new PlayerProfile { has2fa = true, needs2fa = true };   // コードを入れるまで中身は見せない
+            return pub;
+        }
 
         // ---------- 釣り ----------
         [CloudCodeFunction("RequestBite")]
-        public async Task<BiteTicket> RequestBite(IExecutionContext ctx, IGameApiClient api, string locationId, int pointIndex, float castDistance, string tackleId, string hookId, int boatRank, int vmode)
+        public async Task<BiteTicket> RequestBite(IExecutionContext ctx, IGameApiClient api, string deviceId, string locationId, int pointIndex, float castDistance, string tackleId, string hookId, int boatRank, int vmode)
         {
-            var p = await Load(ctx, api);
+            var p = await Guard(ctx, api, deviceId);
             if (Now - p.lastBite < 2000) throw Fail("ちょっと待ってから投げよう");
             if (!Db.LocById.TryGetValue(locationId ?? "", out var loc) || locationId == "deep") throw Fail("その釣り場はない");
             if (pointIndex < 0 || pointIndex >= loc.points.Length) pointIndex = 0;
@@ -108,9 +205,9 @@ namespace NandemoFishing.Server
         }
 
         [CloudCodeFunction("LandFish")]
-        public async Task<LandResult> LandFish(IExecutionContext ctx, IGameApiClient api, string ticketId, bool keep)
+        public async Task<LandResult> LandFish(IExecutionContext ctx, IGameApiClient api, string deviceId, string ticketId, bool keep)
         {
-            var p = await Load(ctx, api); var c = p.pending;
+            var p = await Guard(ctx, api, deviceId); var c = p.pending;
             if (c == null || c.id != ticketId) throw Fail("その魚は記録できない");
             double sec = (Now - c.issued) / 1000.0;
             if (sec < c.biteDelay + c.minFight * .8) throw Fail("早すぎる取り込み（記録しませんでした）");   // 一瞬で釣り上げるズルを防ぐ
@@ -123,18 +220,18 @@ namespace NandemoFishing.Server
             string msg = keep ? $"{f.name}を {c.price:N0} 円で売った" : $"{f.name}を逃がした";
             if (keep) p.money += c.price;
             var got = CheckAchievements(p); await Save(ctx, api, p);
-            return new LandResult { profile = Public(p), message = msg, newAchievements = got };
+            return new LandResult { profile = Public(p, deviceId), message = msg, newAchievements = got };
         }
 
         [CloudCodeFunction("LoseFish")]
-        public async Task<string> LoseFish(IExecutionContext ctx, IGameApiClient api, string ticketId)
-        { var p = await Load(ctx, api); if (p.pending?.id == ticketId) { p.pending = null; await Save(ctx, api, p); } return "ok"; }
+        public async Task<string> LoseFish(IExecutionContext ctx, IGameApiClient api, string deviceId, string ticketId)
+        { var p = await Guard(ctx, api, deviceId); if (p.pending?.id == ticketId) { p.pending = null; await Save(ctx, api, p); } return "ok"; }
 
         // ---------- 買い物・クラフト・材料 ----------
         [CloudCodeFunction("Buy")]
-        public async Task<PlayerProfile> Buy(IExecutionContext ctx, IGameApiClient api, string itemId)
+        public async Task<PlayerProfile> Buy(IExecutionContext ctx, IGameApiClient api, string deviceId, string itemId)
         {
-            var p = await Load(ctx, api); int price; Action give;
+            var p = await Guard(ctx, api, deviceId); int price; Action give;
             var g = Db.Gear; var all = g.rods.Concat(g.reels).Concat(g.hooks).Concat(g.lures).Concat(g.baits).FirstOrDefault(x => x.id == itemId);
             var boat = g.boats.FirstOrDefault(x => x.id == itemId); var tool = g.tools.FirstOrDefault(x => x.id == itemId);
             var mat = Db.Craft.materials.FirstOrDefault(x => x.id == itemId); var cr = Db.Craft.rods.FirstOrDefault(x => x.id == itemId);
@@ -145,23 +242,23 @@ namespace NandemoFishing.Server
             else if (cr != null) { price = cr.price; give = () => p.owned.Add(itemId); if (p.owned.Contains(itemId)) throw Fail("もう持っている"); }
             else throw Fail("その商品はない");
             if (p.money < price) throw Fail("お金が足りない");
-            p.money -= price; give(); CheckAchievements(p); await Save(ctx, api, p); return Public(p);
+            p.money -= price; give(); CheckAchievements(p); await Save(ctx, api, p); return Public(p, deviceId);
         }
 
         [CloudCodeFunction("Craft")]
-        public async Task<PlayerProfile> Craft(IExecutionContext ctx, IGameApiClient api, string rodId)
+        public async Task<PlayerProfile> Craft(IExecutionContext ctx, IGameApiClient api, string deviceId, string rodId)
         {
-            var p = await Load(ctx, api); var cr = Db.Craft.rods.FirstOrDefault(x => x.id == rodId) ?? throw Fail("そのレシピはない");
+            var p = await Guard(ctx, api, deviceId); var cr = Db.Craft.rods.FirstOrDefault(x => x.id == rodId) ?? throw Fail("そのレシピはない");
             if (p.owned.Contains(rodId)) throw Fail("もう作ってある");
             foreach (var n in cr.needs) if (Count(p.materials, n.materialId) < n.count) throw Fail("材料が足りない");
             foreach (var n in cr.needs) Add(p.materials, n.materialId, -n.count);
-            p.owned.Add(rodId); CheckAchievements(p); await Save(ctx, api, p); return Public(p);
+            p.owned.Add(rodId); CheckAchievements(p); await Save(ctx, api, p); return Public(p, deviceId);
         }
 
         [CloudCodeFunction("PickupMaterial")]
-        public async Task<LandResult> PickupMaterial(IExecutionContext ctx, IGameApiClient api, string locationId)
+        public async Task<LandResult> PickupMaterial(IExecutionContext ctx, IGameApiClient api, string deviceId, string locationId)
         {
-            var p = await Load(ctx, api); long day = Now / 86400000;
+            var p = await Guard(ctx, api, deviceId); long day = Now / 86400000;
             if (p.pickupDay != day) { p.pickupDay = day; p.pickupsToday = 0; }
             if (Now - p.lastPickup < 15000) throw Fail("少し待ってから拾おう");
             if (p.pickupsToday >= 80) throw Fail("今日はもう拾えない（また明日）");
@@ -169,22 +266,22 @@ namespace NandemoFishing.Server
             var id = sp.materials[new Rng(SecureSeed()).Next(sp.materials.Length)];
             Add(p.materials, id, 1); p.lastPickup = Now; p.pickupsToday++; await Save(ctx, api, p);
             var nm = Db.Craft.materials.First(m => m.id == id).name;
-            return new LandResult { profile = Public(p), message = nm + "を拾った" };
+            return new LandResult { profile = Public(p, deviceId), message = nm + "を拾った" };
         }
 
         [CloudCodeFunction("SetTitle")]
-        public async Task<PlayerProfile> SetTitle(IExecutionContext ctx, IGameApiClient api, string title)
+        public async Task<PlayerProfile> SetTitle(IExecutionContext ctx, IGameApiClient api, string deviceId, string title)
         {
-            var p = await Load(ctx, api);
+            var p = await Guard(ctx, api, deviceId);
             if (!string.IsNullOrEmpty(title) && !Db.Achievements.Any(a => a.title == title && p.achievements.Contains(a.id))) throw Fail("その称号は持っていない");
-            p.title = title ?? ""; await Save(ctx, api, p); return Public(p);
+            p.title = title ?? ""; await Save(ctx, api, p); return Public(p, deviceId);
         }
 
         // ---------- 魚バトル（コンピューター戦） ----------
         [CloudCodeFunction("StartAiBattle")]
-        public async Task<BattleTicket> StartAiBattle(IExecutionContext ctx, IGameApiClient api, string arena, string fishId, int level)
+        public async Task<BattleTicket> StartAiBattle(IExecutionContext ctx, IGameApiClient api, string deviceId, string arena, string fishId, int level)
         {
-            var p = await Load(ctx, api);
+            var p = await Guard(ctx, api, deviceId);
             if (!Db.ArenaById.TryGetValue(arena ?? "", out var a) || !a.fish.Contains(fishId)) throw Fail("その水域では戦えない");
             if (!p.records.Any(r => r.fishId == fishId)) throw Fail("まだ釣っていない魚は出せない");
             if (p.injured.Contains(fishId)) throw Fail("その魚はけがをしている（もう一度釣ると治る）");
@@ -197,9 +294,9 @@ namespace NandemoFishing.Server
         }
 
         [CloudCodeFunction("SubmitAiBattle")]
-        public async Task<LandResult> SubmitAiBattle(IExecutionContext ctx, IGameApiClient api, string battleId, string inputs)
+        public async Task<LandResult> SubmitAiBattle(IExecutionContext ctx, IGameApiClient api, string deviceId, string battleId, string inputs)
         {
-            var p = await Load(ctx, api); var b = p.battle;
+            var p = await Guard(ctx, api, deviceId); var b = p.battle;
             if (b == null || b.id != battleId) throw Fail("そのバトルは記録できない");
             p.battle = null;
             var list = InputCodec.Decode(inputs ?? "");
@@ -211,7 +308,7 @@ namespace NandemoFishing.Server
             if (winner == 0) { p.money += lv.reward; p.battleWins++; msg = $"勝利！ 賞金 {lv.reward:N0} 円"; }
             else { if (!p.injured.Contains(b.fishId)) p.injured.Add(b.fishId); msg = $"{Db.FishById[b.fishId].name}はけがをした（もう一度釣ると治る）"; }
             var got = CheckAchievements(p); await Save(ctx, api, p);
-            return new LandResult { profile = Public(p), message = msg, newAchievements = got };
+            return new LandResult { profile = Public(p, deviceId), message = msg, newAchievements = got };
         }
 
         // ---------- 対人戦 ----------
@@ -219,9 +316,9 @@ namespace NandemoFishing.Server
 
         /// <summary>「この人はこの魚を持っていて、けがもしていない」という10分間有効の許可証。</summary>
         [CloudCodeFunction("IssueBattlePass")]
-        public async Task<string> IssueBattlePass(IExecutionContext ctx, IGameApiClient api, string fishId)
+        public async Task<string> IssueBattlePass(IExecutionContext ctx, IGameApiClient api, string deviceId, string fishId)
         {
-            var p = await Load(ctx, api);
+            var p = await Guard(ctx, api, deviceId);
             if (!p.records.Any(r => r.fishId == fishId) || p.injured.Contains(fishId)) throw Fail("その魚は出せない");
             var body = $"{ctx.PlayerId}|{fishId}|{DateTimeOffset.UtcNow.ToUnixTimeSeconds() + 600}";
             return Convert.ToBase64String(Encoding.UTF8.GetBytes(body)) + "." + Sign(body);
@@ -247,9 +344,10 @@ namespace NandemoFishing.Server
         // ---------- テストデータの読みこみ（開発用） ----------
         /// <summary>Web版のセーブ（JSON）を、いま呼んでいるプレイヤーのデータに変換して保存する。管理者キーがないと使えない。</summary>
         [CloudCodeFunction("ImportWebSave")]
-        public async Task<PlayerProfile> ImportWebSave(IExecutionContext ctx, IGameApiClient api, string json, string adminKey)
+        public async Task<PlayerProfile> ImportWebSave(IExecutionContext ctx, IGameApiClient api, string deviceId, string json, string adminKey)
         {
             if (AdminKey.StartsWith("CHANGE-ME") || adminKey != AdminKey) throw Fail("管理者キーが正しくない");
+            var old = await Load(ctx, api); if (!Trusted(old, deviceId)) throw Fail("二段階認証のコードを入れてね");
             using var d = JsonDocument.Parse(json ?? "{}"); var r = d.RootElement; var p = new PlayerProfile();
             int Int(JsonElement e) => e.ValueKind == JsonValueKind.Number ? (int)Math.Round(e.GetDouble()) : 0;
             if (r.TryGetProperty("money", out var m)) p.money = Math.Max(0, Int(m));
@@ -276,7 +374,8 @@ namespace NandemoFishing.Server
                 if (st.TryGetProperty("junk", out var jk)) p.junk = Int(jk);
             }
             foreach (var rr in p.records) { var f = Db.FishById[rr.fishId]; if (!f.IsJunk && !f.IsWeed) p.maxKg = Math.Max(p.maxKg, rr.maxKg); }
-            await Save(ctx, api, p); return Public(p);
+            p.totpSecret = old.totpSecret; p.backupCodes = old.backupCodes; p.trusted = old.trusted; p.totpLastStep = old.totpLastStep;   // 二段階認証の設定は引きつぐ
+            await Save(ctx, api, p); return Public(p, deviceId);
         }
 
         // ---------- 称号 ----------
