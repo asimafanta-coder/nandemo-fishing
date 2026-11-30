@@ -132,6 +132,7 @@ body.mobile #catch{bottom:max(14px,env(safe-area-inset-bottom))}
 .slot b{font-size:17px;display:block}.slot span{display:block;color:var(--sub);font-size:13px}
 .slotrow .del{min-height:auto;padding:0 12px;font-size:13px}
 .back{margin-top:12px}
+.filebtn{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:#1a2622;cursor:pointer;font-size:14px}#pXfer .slot{width:100%;margin-bottom:6px}
 .tonick{display:flex;gap:8px;align-items:center;font-size:14px}.tonick input{flex:1;min-height:34px}
 .invrow{display:flex;gap:6px}.invrow input{flex:1;min-width:0;min-height:36px;font-size:13px}
 .mrow{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:#0f1715;border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin-bottom:5px;font-size:13.5px}.mrow span:last-child{display:flex;gap:6px}.mrow button{min-height:32px;font-size:13px}
@@ -366,7 +367,7 @@ body.mobile #hotbar{bottom:calc(max(22px,env(safe-area-inset-bottom)) + 150px)}b
   <div id="title" class="overlay title hide"><div class="tbox">
     <h2 class="logo">なんでも<br><em>釣り</em>ゲーム</h2>
     <p class="tag">湖・海・渓流。クジラや伝説レアまで、なんでも釣れる。</p>
-    <div class="tmenu" id="tmenu"><button id="tLoad">ロード</button><button id="tOnline">オンラインバトル</button><button id="tOpt">オプション</button><button id="tQuit">ゲームをやめる</button></div>
+    <div class="tmenu" id="tmenu"><button id="tLoad">ロード</button><button id="tOnline">オンラインバトル</button><button id="tXfer">データ引き継ぎ</button><button id="tOpt">オプション</button><button id="tQuit">ゲームをやめる</button></div>
     <button class="sndhint" id="sndHint">♪ タップかクリックで音楽が流れます</button>
     <div class="tpane hide" id="pSlots"><h2>ロード</h2><p class="note" id="saveWhere"></p><div id="slotList"></div><button class="back" data-back>戻る</button></div>
     <div class="tpane hide" id="pOnline"><h2>オンラインバトル</h2><p class="note" id="toStat"></p>
@@ -375,6 +376,14 @@ body.mobile #hotbar{bottom:calc(max(22px,env(safe-area-inset-bottom)) + 150px)}b
       <h3 style="margin:10px 0 4px">使うセーブ</h3><div id="toSlots"></div>
       <button class="back" data-back>戻る</button></div>
     <div class="tpane hide" id="pOpt"><h2>オプション</h2><div id="optTitle"></div><button class="back" data-back>戻る</button></div>
+    <div class="tpane hide" id="pXfer"><h2>データ引き継ぎ</h2>
+      <p class="note">別のスマホ・パソコン・ブラウザ（GitHub版とClaude版のあいだも）へ、セーブを移せる。「引き継ぎコード」は他の人に見せないでね。</p>
+      <h3 style="margin:8px 0 4px">① このセーブのコードを作る</h3><div id="xfOut"></div>
+      <h3 style="margin:12px 0 4px">② コードを入れて受け取る</h3>
+      <textarea id="xfIn" rows="3" placeholder="NF1- からはじまる引き継ぎコードを貼りつける" style="width:100%;font-size:12px"></textarea>
+      <div class="grp" style="margin-top:6px"><label class="filebtn">ファイルから読む<input type="file" id="xfFile" accept=".txt,.json,text/plain,application/json" hidden></label></div>
+      <div id="xfDest" style="margin-top:6px"></div><p class="note" id="xfMsg"></p>
+      <button class="back" data-back>戻る</button></div>
     <div class="tpane hide" id="pBye"><h2>おつかれさまでした</h2><p class="note">データはセーブ済みです。このタブやアプリを閉じれば終了です。</p><button class="back" data-back>タイトルに戻る</button></div>
   </div></div>
   <div id="start" class="overlay hide"><div class="box">
@@ -1712,7 +1721,7 @@ const MPC=['#e8603a','#3a8ae8','#3ac86a','#e8c03a','#b05ae8','#e85aa8','#3ad0d0'
 const cleanNick=v=>(typeof v==='string'?v.replace(/[\u0000-\u001f\u007f-\u009f­​-‏‪-‮⁠-⁯﻿]/g,'').trim().slice(0,12):'')||'だれか';
 opt.nick=cleanNick(opt.nick||('釣り人'+(100+Math.random()*900|0)));if(opt.mpc==null)opt.mpc=Math.random()*8|0;saveOpt();
 let mpChecked=false;
-(async()=>{try{if(!window.claude||!window.claude.use){mpChecked=true;return}RM=await window.claude.use('room')}catch(e){RM=null}mpChecked=true;if(!RM)return;mpOn=true;
+(async()=>{try{if(STANDALONE){RM={join:peerJoin};mpOn=true;mpChecked=true;return}if(!window.claude||!window.claude.use){mpChecked=true;return}RM=await window.claude.use('room')}catch(e){RM=null}mpChecked=true;if(!RM)return;mpOn=true;
   RM.onPeers(ch=>{ch.left.forEach(p=>mpDrop(p.peer));ch.joined.forEach(p=>{if(!p.sameTab&&p.kind==='viewer'&&started&&mpSeen.init)setTimeout(()=>{const q=RM.peers().find(x=>x.peer===p.peer);if(q&&q.presence.nk)mpFeedAdd('',cleanNick(q.presence.nk)+'が来た')},1500)});mpSeen.init=1;mpHud();},()=>{mpOn=false;mpHud()});
   mpHud()})();
 const mpPeerList=()=>{if(!RM||!mpOn)return[];try{return RM.peers().filter(p=>!p.sameTab&&p.kind==='viewer')}catch(e){return[]}};
@@ -1773,7 +1782,7 @@ async function invShare(){try{if(navigator.share){await navigator.share({title:'
 // ---------- online from the title screen ----------
 let toPend=null,afterLoad=null;
 function renderTitleOnline(){if($('pOnline').classList.contains('hide'))return;const n=$('toNick');if(document.activeElement!==n)n.value=opt.nick;
-  $('toStat').textContent=STANDALONE||(mpChecked&&!RM)?'このリンクではオンラインバトルは使えない（一人用で遊べる）。':!RM||!mpOn?'オンラインにつないでいます…':'友だちと同じ合言葉を入れて、セーブを選ぶと、バトルの画面が開く。そこで出す魚を選んで「部屋に入る」。'}
+  $('toStat').textContent=(mpChecked&&!RM)?'このリンクではオンラインバトルは使えない（一人用で遊べる）。':!RM||!mpOn?'オンラインにつないでいます…':(STANDALONE?'GitHub版どうしで対戦できる（Claude版とはつながらない）。':'')+'友だちと同じ合言葉を入れて、セーブを選ぶと、バトルの画面が開く。そこで出す魚を選んで「部屋に入る」。'}
 async function titleOnlineSlots(){$('toSlots').innerHTML='<p class="note">セーブデータを読み込み中…</p>';await cloudReady;const ds=await Promise.all([1,2,3].map(readSlot));const h=[];
   for(let n=1;n<=3;n++){const d=ds[n-1];slotCache[n]=d;if(!d)continue;h.push('<div class="slotrow"><button class="slot" data-topick="'+n+'"><b>スロット'+n+'　'+LOCS[d.loc].nm+'</b><span>所持金 '+(+d.money||0).toLocaleString()+' 円　図鑑 '+Object.keys(d.rec).length+' 種</span></button></div>')}
   $('toSlots').innerHTML=h.join('')||'<p class="note">セーブがない。先に「ロード」から新しく始めて、少し釣ってから来よう。</p>'}
@@ -1781,6 +1790,50 @@ function titleGo(n){if(!slotCache[n])return;const pw=cleanPass($('toPass').value
   afterLoad=()=>{openMenu();const b=document.querySelector('[data-tab="battle"]');if(b)b.click()};openSlot(n)}
 $('toNick').addEventListener('input',e=>{opt.nick=cleanNick(e.target.value);saveOpt()});$('toNick').addEventListener('keydown',e=>e.stopPropagation());$('toPass').addEventListener('keydown',e=>e.stopPropagation());
 setInterval(renderTitleOnline,1500);
+
+
+// ---------- data transfer (引き継ぎコード) ----------
+const b64u=b=>{let s='';const a=new Uint8Array(b);for(let i=0;i<a.length;i+=0x8000)s+=String.fromCharCode.apply(null,a.subarray(i,i+0x8000));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const unb64u=t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';const s=atob(t),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a};
+const fnvHex=t=>{let h=0x811c9dc5;for(let i=0;i<t.length;i++)h=Math.imul(h^t.charCodeAt(i),16777619)>>>0;return h.toString(16).padStart(8,'0')};
+async function zip(bytes,mode){const cs=new (mode==='c'?CompressionStream:DecompressionStream)('deflate-raw');const w=cs.writable.getWriter();w.write(bytes).catch(()=>{});w.close().catch(()=>{});return new Uint8Array(await new Response(cs.readable).arrayBuffer())}
+async function makeXferCode(d){const j=JSON.stringify(d),u=new TextEncoder().encode(j);let body,tag;if(window.CompressionStream){body=b64u(await zip(u,'c'));tag='z'}else{body=b64u(u);tag='p'}return 'NF1-'+tag+fnvHex(j)+'-'+body}
+async function readXferCode(code){code=(code||'').replace(/\s+/g,'');const m=/^NF1-([zp])([0-9a-f]{8})-([A-Za-z0-9_-]+)$/.exec(code);if(!m)throw new Error('コードの形がちがう');
+  let u=unb64u(m[3]);if(m[1]==='z'){if(!window.DecompressionStream)throw new Error('このブラウザでは読めない（新しいブラウザで開いてね）');try{u=await zip(u,'d')}catch(e){throw new Error('コードがこわれている（全部コピーできているか確かめてね）')}}
+  const j=new TextDecoder().decode(u);if(fnvHex(j)!==m[2])throw new Error('コードがこわれている（全部コピーできているか確かめてね）');const d=JSON.parse(j);if(!d||typeof d!=='object'||!d.rec)throw new Error('セーブデータではない');return norm(d)}
+let xfData=null;
+async function renderXfer(){$('xfMsg').textContent='';$('xfDest').innerHTML='';xfData=null;$('xfOut').innerHTML='<p class="note">セーブデータを読み込み中…</p>';await cloudReady;const ds=await Promise.all([1,2,3].map(readSlot));const h=[];
+  for(let n=1;n<=3;n++){const d=ds[n-1];slotCache[n]=d;if(!d)continue;h.push('<button class="slot" data-xfmake="'+n+'"><b>スロット'+n+'　'+LOCS[d.loc].nm+'</b><span>所持金 '+(+d.money||0).toLocaleString()+' 円　図鑑 '+Object.keys(d.rec).length+' 種</span></button>')}
+  $('xfOut').innerHTML=h.join('')||'<p class="note">セーブがない。</p>'}
+async function xfMake(n){const d=slotCache[n];if(!d)return;const code=await makeXferCode(d);
+  $('xfOut').innerHTML='<p class="note">スロット'+n+'の引き継ぎコード（'+code.length.toLocaleString()+'文字）。全部コピーして、移したい先の「② コードを入れて受け取る」に貼りつけてね。</p><textarea readonly rows="4" id="xfCode" style="width:100%;font-size:11px">'+code+'</textarea><div class="grp"><button class="primary" data-xfcopy>コピー</button><button data-xfdl>ファイルで保存</button><button data-xfback>もどる</button></div>';
+  $('xfCode').dataset.slot=n}
+async function xfCopy(){const t=$('xfCode');let ok=false;try{await navigator.clipboard.writeText(t.value);ok=true}catch(e){}if(!ok){t.focus();t.select();try{ok=document.execCommand('copy')}catch(e){}}toast(ok?'コピーした！':'コピーできなかった。長押しでコピーしてね',2400)}
+function xfDownload(){const t=$('xfCode');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t.value],{type:'text/plain'}));a.download='nandemo-fishing-slot'+t.dataset.slot+'.txt';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+async function xfRead(code){$('xfMsg').textContent='';$('xfDest').innerHTML='';try{xfData=await readXferCode(code)}catch(e){xfData=null;$('xfMsg').textContent=e.message;return}
+  const d=xfData;$('xfDest').innerHTML='<p>読めた！ 所持金 '+(+d.money||0).toLocaleString()+' 円・図鑑 '+Object.keys(d.rec).length+' 種。どのスロットに入れる？</p><div class="grp">'+[1,2,3].map(n=>'<button data-xfput="'+n+'">スロット'+n+(slotCache[n]?'（上書き）':'（空き）')+'</button>').join('')+'</div>'}
+async function xfPut(n){if(!xfData)return;if(slotCache[n]&&!confirm('スロット'+n+'のデータは消えて、引き継いだデータになる。いい？'))return;const d=JSON.parse(JSON.stringify(xfData));d.t=Date.now();
+  try{localStorage.setItem(LKEY(n),JSON.stringify(d))}catch(e){}if(cloud&&uid){try{await cloud.doc('data/users/'+uid+'/slot'+n).set(d)}catch(e){}}slotCache[n]=d;xfData=null;$('xfDest').innerHTML='';$('xfIn').value='';$('xfMsg').textContent='スロット'+n+'に入れた！「ロード」から遊べる';toast('引き継ぎ完了！',2500);renderXfer()}
+$('xfIn').addEventListener('input',e=>{const v=e.target.value.trim();if(v.startsWith('NF1-')&&v.length>20)xfRead(v)});$('xfIn').addEventListener('keydown',e=>e.stopPropagation());
+$('xfFile').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const t=await f.text();$('xfIn').value=t.trim();xfRead(t);e.target.value=''});
+
+
+// ---------- GitHub版のオンライン対戦（PeerJS / WebRTC で2人を直接つなぐ） ----------
+let peerLib=null;
+function loadPeer(){return peerLib||(peerLib=new Promise((res,rej)=>{if(window.Peer)return res(window.Peer);const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';sc.onload=()=>window.Peer?res(window.Peer):rej(new Error('peerjs'));sc.onerror=()=>{peerLib=null;rej(new Error('peerjs'))};document.head.appendChild(sc)}))}
+const ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'turn:openrelay.metered.ca:80',username:'openrelayproject',credential:'openrelayproject'},{urls:'turn:openrelay.metered.ca:443',username:'openrelayproject',credential:'openrelayproject'},{urls:'turn:openrelay.metered.ca:443?transport=tcp',username:'openrelayproject',credential:'openrelayproject'}]};
+async function peerJoin(name){const Peer=await loadPeer();const hostId='nandemofishing-'+String(name).replace(/[^a-z0-9-]/g,'');
+  let peer=null,conn=null,myId='',other=null,otherId='',mine={},sendT=0,pend=false,role='host',t0=performance.now();
+  const send=()=>{if(conn&&conn.open){try{conn.send(mine)}catch(e){}}};
+  const wire=c=>{conn=c;c.on('data',d=>{if(d&&typeof d==='object'){other=Object.freeze(d);otherId=c.peer}});c.on('open',send);c.on('close',()=>{if(conn===c){conn=null;other=null}});c.on('error',()=>{})};
+  const start=id=>new Promise((res,rej)=>{const q=id?new Peer(id,{config:ICE,debug:0}):new Peer({config:ICE,debug:0});let done=false;q.on('open',()=>{done=true;res(q)});q.on('error',e=>{if(!done){done=true;try{q.destroy()}catch(_){}rej(e)}});setTimeout(()=>{if(!done){done=true;try{q.destroy()}catch(_){}rej(new Error('timeout'))}},12000)});
+  try{peer=await start(hostId);myId=hostId;peer.on('connection',c=>{if(conn&&conn.open){c.on('open',()=>{try{c.send({full:1})}catch(e){}setTimeout(()=>{try{c.close()}catch(e){}},400)});return}wire(c)})}
+  catch(e){if(e&&e.type==='unavailable-id'){role='guest';peer=await start(null);myId=peer.id;wire(peer.connect(hostId,{reliable:true}))}else throw e}
+  return{name,
+    peers(){const a=[{peer:myId,isMe:true,sameTab:true,kind:'viewer',guest:false,by:null,presence:Object.freeze({...mine})}];if(conn&&conn.open&&other&&!other.full)a.push({peer:otherId||'peer',isMe:false,sameTab:false,kind:'viewer',guest:false,by:null,presence:other});return a},
+    presence(pt){Object.assign(mine,pt);const now=performance.now();if(now-sendT>33){sendT=now;send()}else if(!pend){pend=true;setTimeout(()=>{pend=false;sendT=performance.now();send()},34)}return Promise.resolve()},
+    leave(){try{conn&&conn.close()}catch(e){}try{peer&&peer.destroy()}catch(e){}return Promise.resolve()},
+    status(){return other&&other.full?'full':conn&&conn.open?'open':role==='guest'&&performance.now()-t0>15000?'fail':role}}}
 
 // ---------- online PvP battle ----------
 const findFish=id=>ALLF().find(f=>f.id===id);
@@ -1813,6 +1866,7 @@ function pvpSync(dt){const B=BTL;if(!B.R2)return;let peers=[];try{peers=B.R2.pee
   if(B.wait){const meP=peers.find(p=>p.sameTab),myPeer=meP?meP.peer:'';
     const cand=peers.filter(p=>!p.sameTab&&p.kind==='viewer'&&p.presence&&typeof p.presence.fid==='string'&&findFish(p.presence.fid)&&!p.presence.dead&&(!p.presence.s||p.presence.opp===myPeer)).sort((a,b)=>(a.presence.jt||0)-(b.presence.jt||0)||(a.peer<b.peer?-1:1));
     const busy=peers.filter(p=>!p.sameTab&&p.presence&&p.presence.s&&!p.presence.dead&&p.presence.opp!==myPeer).length;
+    const st2=B.R2.status?B.R2.status():'';if(st2==='full'){B.msg='この合言葉の部屋はいっぱい（もう2人で対戦中）。ちがう合言葉にしてね';return}if(st2==='fail'){B.msg='相手につながらない…（通信の環境によってはつながらないことがある。Wi-Fiを変えるか、降参してやり直してね）'}
     if(busy>=2){B.msg='この合言葉の部屋は、いま対戦中。ちがう合言葉にしてね';B.R2.presence({fid:B.me.f.id,nk:opt.nick,ar:bArena,jt:B.jt}).catch(()=>{});return}
     const op=cand[0];
     if(op){const oa=BARENA[op.presence.ar]?op.presence.ar:bArena,iFirst=B.jt<(op.presence.jt||0)||(B.jt===(op.presence.jt||0)&&!op.isMe&&false);
@@ -1823,7 +1877,7 @@ function pvpSync(dt){const B=BTL;if(!B.R2)return;let peers=[];try{peers=B.R2.pee
       if(host&&oa!==bArena)return;   // 相手がこちらの水域に合わせるのを待つ
       const f=findFish(op.presence.fid);if(!bPool(bArena).includes(f))return;
       B.host=host;B.me.x=host?7:BW-7;B.me.face=host?1:-1;B.opp=op.peer;B.oppNick=cleanNick(op.presence.nk);B.foe=mkRemote(f,host?BW-7:7);B.foe.face=host?-1:1;B.wait=false;B.cnt=3;B.msg='';$('bCnt').style.fontSize='';$('bNames').textContent=B.me.f.nm+'　VS　'+B.oppNick+'の'+f.nm;sfx('whoosh')}
-    else{B.R2.presence({fid:B.me.f.id,nk:opt.nick,ar:bArena,jt:B.jt}).catch(()=>{});return}}
+    else{if(st2==='guest'&&!B.msg)B.msg='相手につないでいます…';B.R2.presence({fid:B.me.f.id,nk:opt.nick,ar:bArena,jt:B.jt}).catch(()=>{});return}}
   const op=peers.find(p=>p.peer===B.opp);
   if(!op){if(!B.end&&B.cnt<=0){B.lostT=(B.lostT||0)+dt;if(B.lostT>4){B.oppLeft=1;B.foeDead=1}}}
   else{B.lostT=0;const pr=op.presence||{},s2=pr.s,F=B.foe;
@@ -1836,7 +1890,7 @@ function pvpSync(dt){const B=BTL;if(!B.R2)return;let peers=[];try{peers=B.R2.pee
     if(pr.dead&&!B.end&&B.cnt<=0)B.foeDead=1}
   const r=v=>+v.toFixed(2);B.R2.presence({fid:B.me.f.id,nk:opt.nick,ar:bArena,opp:B.opp,s:pvpState(),hits:B.hits,fx:B.fxo,pr:B.pr.slice(-10).map(p=>[r(p.x),r(p.y),r(p.vx),r(p.vy),p.s,p.small?1:0]),dead:B.end&&B.me.hp<=0?1:0}).catch(()=>{})}
 function pvpListHTML(){if(!RM||!mpOn)return STANDALONE||mpChecked?'<p class="note">このリンクでは対人戦は使えない（一人用で遊べる）。</p>':'<p class="note">オンラインにつないでいます…</p>';
-  return '<p class="note" style="margin:0 0 6px">友だちと同じ「合言葉」を入れると、同じ部屋に入って対戦できる。先に入った人の水域で戦う。勝つと賞金 5,000円。負けた魚はけがをする。</p><div class="invrow"><input id="pvpPass" maxlength="20" placeholder="合言葉（3〜20文字）" value="'+esc(pvpPass)+'" autocomplete="off"><button class="primary" data-pvpgo'+(bPick?'':' disabled')+'>部屋に入る</button></div><p class="note" style="margin:4px 0 0">この魚で入る：'+(bPick?esc(bPick.nm)+'（'+BARENA[bArena].nm+'）':'—')+'</p>'}
+  return (STANDALONE?'<p class="note" style="margin:0 0 4px;color:#9fe0ff">GitHub版どうしで対戦できる（Claude版の人とはつながらない）。</p>':'')+'<p class="note" style="margin:0 0 6px">友だちと同じ「合言葉」を入れると、同じ部屋に入って対戦できる。先に入った人の水域で戦う。勝つと賞金 5,000円。負けた魚はけがをする。</p><div class="invrow"><input id="pvpPass" maxlength="20" placeholder="合言葉（3〜20文字）" value="'+esc(pvpPass)+'" autocomplete="off"><button class="primary" data-pvpgo'+(bPick?'':' disabled')+'>部屋に入る</button></div><p class="note" style="margin:4px 0 0">この魚で入る：'+(bPick?esc(bPick.nm)+'（'+BARENA[bArena].nm+'）':'—')+'</p>'}
 // ---------- fish battle ----------
 const BARENA={
  sea:{nm:'海',sub:'岩とサンゴの海。サメもクジラもここで戦う',pools:()=>[SEA_FISH,HARBOR_FISH,DEEP_FISH],bg:['#0b4a6e','#05263c'],rocks:[[6,15.2,1.6],[25,15.6,2],[16,16.4,1.2]],weed:[],cur:0,murk:0},
@@ -2416,6 +2470,7 @@ document.addEventListener('click',e=>{
    const bl=e.target.closest('[data-blv]');if(bl){bLv=+bl.dataset.blv;renderBattle();return}
    if(e.target.closest('[data-bgo]')){battleStart();return}}
   if(e.target.closest('[data-restore]')){restoreBackup();return}
+  {const a=e.target.closest('[data-xfmake]');if(a){xfMake(+a.dataset.xfmake);return}if(e.target.closest('[data-xfcopy]')){xfCopy();return}if(e.target.closest('[data-xfdl]')){xfDownload();return}if(e.target.closest('[data-xfback]')){renderXfer();return}const pu=e.target.closest('[data-xfput]');if(pu){xfPut(+pu.dataset.xfput);return}}
   {const c=e.target.closest('[data-topick]');if(c){titleGo(+c.dataset.topick);return}}
   if(e.target.closest('[data-recloud]')){cloudDone=false;saveWhere();$('slotList').innerHTML='<p class="note">さがしています…</p>';(async()=>{await Promise.race([cloudInit(),new Promise(r=>setTimeout(r,12000))]);cloudDone=true;renderSlots()})();return}
   {const mi=e.target.closest('[data-minv]');if(mi){mpInvite(mi.dataset.minv);return}const mg=e.target.closest('[data-mgo]');if(mg){const q=mpPeerList().find(p=>p.peer===mg.dataset.mgo);if(q&&LOCS[q.presence.loc])mpGoTo(q.presence.loc,q.presence.pt,Array.isArray(q.presence.p)?q.presence.p:null);return}}
@@ -2501,7 +2556,7 @@ function tideCard(){const T0=tideNow(),day0=new Date(new Date().setHours(0,0,0,0
 // ---------- title & slots ----------
 function setPlaying(on){started=on;$('hud').classList.toggle('off',!on);if(on){if(opt.bgmGame)musicPlay(.45);else musicStop();ambStart()}else ambStop()}
 function showTitle(pane){pane=pane||'tmenu';if(AU.started)musicPlay();$('title').classList.remove('hide');$('start').classList.add('hide');
-  ['tmenu','pSlots','pOnline','pOpt','pBye'].forEach(id=>$(id).classList.toggle('hide',id!==pane));
+  ['tmenu','pSlots','pOnline','pXfer','pOpt','pBye'].forEach(id=>$(id).classList.toggle('hide',id!==pane));if(pane==='pXfer')renderXfer();
   if(pane==='pSlots'){saveWhere();renderSlots()}if(pane==='pOnline'){renderTitleOnline();titleOnlineSlots()}if(pane==='pOpt')renderAllOpts()}
 const fmtPlay=s=>{const m=Math.floor((s||0)/60);return Math.floor(m/60)+'時間'+(m%60)+'分'};
 async function renderSlots(){$('slotList').innerHTML='<p class="note">セーブデータを読み込み中…</p>';saveWhere();await cloudReady;saveWhere();const html=[];
@@ -2525,7 +2580,7 @@ function renderOpts(el){if(!el)return;el.innerHTML='<h3>視点の感度</h3><inp
 function renderAllOpts(){renderOpts($('optTitle'));renderOpts($('optGame'));renderKeys();renderMp()}
 document.addEventListener('input',e=>{if(e.target.matches('[data-sens]')){opt.sens=+e.target.value;saveOpt()}if(e.target.matches('[data-vol]')){opt[e.target.dataset.vol]=+e.target.value;saveOpt();auVol()}});
 document.addEventListener('change',e=>{if(e.target.matches('[data-vol="sfxv"]'))sfx('coin')});
-$('tLoad').addEventListener('click',()=>showTitle('pSlots'));$('tOnline').addEventListener('click',()=>showTitle('pOnline'));$('tOpt').addEventListener('click',()=>showTitle('pOpt'));$('tQuit').addEventListener('click',()=>showTitle('pBye'));
+$('tLoad').addEventListener('click',()=>showTitle('pSlots'));$('tOnline').addEventListener('click',()=>showTitle('pOnline'));$('tXfer').addEventListener('click',()=>showTitle('pXfer'));$('tOpt').addEventListener('click',()=>showTitle('pOpt'));$('tQuit').addEventListener('click',()=>showTitle('pBye'));
 $('startBack').addEventListener('click',()=>{curSlot=0;showTitle('pSlots')});
 ['fOwn','fNot','fAff','fR1','fR2','fR3'].forEach(id=>$(id).addEventListener('change',()=>{shopPage=0;renderShop()}));
 $('shopSort').addEventListener('change',()=>{shopPage=0;renderShop()});
