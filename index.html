@@ -372,7 +372,7 @@ body.mobile #hotbar{bottom:calc(max(22px,env(safe-area-inset-bottom)) + 150px)}b
     <div class="tpane hide" id="pSlots"><h2>ロード</h2><p class="note" id="saveWhere"></p><div id="slotList"></div><button class="back" data-back>戻る</button></div>
     <div class="tpane hide" id="pOnline"><h2>オンラインバトル</h2><p class="note" id="toStat"></p>
       <label class="tonick">名前 <input id="toNick" maxlength="12"></label>
-      <label class="tonick" style="margin-top:6px">合言葉 <input id="toPass" maxlength="20" placeholder="友だちと同じ合言葉（3〜20文字）" autocomplete="off"></label>
+      <label class="tonick" style="margin-top:6px">合言葉 <input id="toPass" maxlength="20" placeholder="友だちと対戦するときだけ（なくてもOK）" autocomplete="off"></label>
       <h3 style="margin:10px 0 4px">使うセーブ</h3><div id="toSlots"></div>
       <button class="back" data-back>戻る</button></div>
     <div class="tpane hide" id="pOpt"><h2>オプション</h2><div id="optTitle"></div><button class="back" data-back>戻る</button></div>
@@ -1721,7 +1721,8 @@ const MPC=['#e8603a','#3a8ae8','#3ac86a','#e8c03a','#b05ae8','#e85aa8','#3ad0d0'
 const cleanNick=v=>(typeof v==='string'?v.replace(/[\u0000-\u001f\u007f-\u009f­​-‏‪-‮⁠-⁯﻿]/g,'').trim().slice(0,12):'')||'だれか';
 opt.nick=cleanNick(opt.nick||('釣り人'+(100+Math.random()*900|0)));if(opt.mpc==null)opt.mpc=Math.random()*8|0;saveOpt();
 let mpChecked=false;
-(async()=>{try{if(STANDALONE){RM={join:peerJoin};mpOn=true;mpChecked=true;return}if(!window.claude||!window.claude.use){mpChecked=true;return}RM=await window.claude.use('room')}catch(e){RM=null}mpChecked=true;if(!RM)return;mpOn=true;
+let CROOM=null;
+(async()=>{RM={join:battleJoin};mpOn=true;try{if(STANDALONE||!window.claude||!window.claude.use){mpChecked=true;return}CROOM=await window.claude.use('room')}catch(e){CROOM=null}mpChecked=true;return;
   RM.onPeers(ch=>{ch.left.forEach(p=>mpDrop(p.peer));ch.joined.forEach(p=>{if(!p.sameTab&&p.kind==='viewer'&&started&&mpSeen.init)setTimeout(()=>{const q=RM.peers().find(x=>x.peer===p.peer);if(q&&q.presence.nk)mpFeedAdd('',cleanNick(q.presence.nk)+'が来た')},1500)});mpSeen.init=1;mpHud();},()=>{mpOn=false;mpHud()});
   mpHud()})();
 const mpPeerList=()=>{if(!RM||!mpOn)return[];try{return RM.peers().filter(p=>!p.sameTab&&p.kind==='viewer')}catch(e){return[]}};
@@ -1782,11 +1783,11 @@ async function invShare(){try{if(navigator.share){await navigator.share({title:'
 // ---------- online from the title screen ----------
 let toPend=null,afterLoad=null;
 function renderTitleOnline(){if($('pOnline').classList.contains('hide'))return;const n=$('toNick');if(document.activeElement!==n)n.value=opt.nick;
-  $('toStat').textContent=(mpChecked&&!RM)?'このリンクではオンラインバトルは使えない（一人用で遊べる）。':!RM||!mpOn?'オンラインにつないでいます…':(STANDALONE?'GitHub版どうしで対戦できる（Claude版とはつながらない）。':'')+'友だちと同じ合言葉を入れて、セーブを選ぶと、バトルの画面が開く。そこで出す魚を選んで「部屋に入る」。'}
+  $('toStat').textContent=(mpChecked&&!RM)?'このリンクではオンラインバトルは使えない（一人用で遊べる）。':!RM||!mpOn?'オンラインにつないでいます…':'セーブを選ぶとバトルの画面が開く。「だれかと対戦」ならすぐ始まる。友だちとは同じ合言葉で「部屋に入る」。'}
 async function titleOnlineSlots(){$('toSlots').innerHTML='<p class="note">セーブデータを読み込み中…</p>';await cloudReady;const ds=await Promise.all([1,2,3].map(readSlot));const h=[];
   for(let n=1;n<=3;n++){const d=ds[n-1];slotCache[n]=d;if(!d)continue;h.push('<div class="slotrow"><button class="slot" data-topick="'+n+'"><b>スロット'+n+'　'+LOCS[d.loc].nm+'</b><span>所持金 '+(+d.money||0).toLocaleString()+' 円　図鑑 '+Object.keys(d.rec).length+' 種</span></button></div>')}
   $('toSlots').innerHTML=h.join('')||'<p class="note">セーブがない。先に「ロード」から新しく始めて、少し釣ってから来よう。</p>'}
-function titleGo(n){if(!slotCache[n])return;const pw=cleanPass($('toPass').value);if(pw.length<3){toast('合言葉を3文字以上入れてね',2500);return}pvpPass=pw;
+function titleGo(n){if(!slotCache[n])return;const pw=cleanPass($('toPass').value);pvpPass=pw.length>=3?pw:pvpPass;
   afterLoad=()=>{openMenu();const b=document.querySelector('[data-tab="battle"]');if(b)b.click()};openSlot(n)}
 $('toNick').addEventListener('input',e=>{opt.nick=cleanNick(e.target.value);saveOpt()});$('toNick').addEventListener('keydown',e=>e.stopPropagation());$('toPass').addEventListener('keydown',e=>e.stopPropagation());
 setInterval(renderTitleOnline,1500);
@@ -1822,6 +1823,8 @@ $('xfFile').addEventListener('change',async e=>{const f=e.target.files&&e.target
 let peerLib=null;
 function loadPeer(){return peerLib||(peerLib=new Promise((res,rej)=>{if(window.Peer)return res(window.Peer);const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';sc.onload=()=>window.Peer?res(window.Peer):rej(new Error('peerjs'));sc.onerror=()=>{peerLib=null;rej(new Error('peerjs'))};document.head.appendChild(sc)}))}
 const ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'turn:openrelay.metered.ca:80',username:'openrelayproject',credential:'openrelayproject'},{urls:'turn:openrelay.metered.ca:443',username:'openrelayproject',credential:'openrelayproject'},{urls:'turn:openrelay.metered.ca:443?transport=tcp',username:'openrelayproject',credential:'openrelayproject'}]};
+/** 対戦部屋に入る：まず端末どうしを直接つなぐ（GitHub版とClaude版が同じ部屋に入れる）。だめならClaudeの部屋を使う。 */
+async function battleJoin(name){try{return await peerJoin(name)}catch(e){if(CROOM)return await CROOM.join(name);throw e}}
 async function peerJoin(name){const Peer=await loadPeer();const hostId='nandemofishing-'+String(name).replace(/[^a-z0-9-]/g,'');
   let peer=null,conn=null,myId='',other=null,otherId='',mine={},sendT=0,pend=false,role='host',t0=performance.now();
   const send=()=>{if(conn&&conn.open){try{conn.send(mine)}catch(e){}}};
@@ -1835,6 +1838,15 @@ async function peerJoin(name){const Peer=await loadPeer();const hostId='nandemof
     leave(){try{conn&&conn.close()}catch(e){}try{peer&&peer.destroy()}catch(e){}return Promise.resolve()},
     status(){return other&&other.full?'full':conn&&conn.open?'open':role==='guest'&&performance.now()-t0>15000?'fail':role}}}
 
+// ---------- 合言葉つき招待リンク ----------
+const PLAY_URL='https://asimafanta-coder.github.io/nandemo-fishing/';
+async function pvpShareLink(){const i2=$('pvpPass');let pw=cleanPass(i2?i2.value:pvpPass);if(pw.length<3){pw='釣り'+Math.random().toString(36).slice(2,6);if(i2)i2.value=pw}pvpPass=pw;
+  const url=PLAY_URL+'#room='+encodeURIComponent(pw),text='なんでも釣りゲームで対戦しよう！ 合言葉「'+pw+'」 '+url;
+  try{if(navigator.share){await navigator.share({title:'なんでも釣りゲーム',text:'なんでも釣りゲームで対戦しよう！ 合言葉「'+pw+'」',url});toast('送った！ 「部屋に入る」で待っていてね',3000);return}}catch(e){if(e&&e.name==='AbortError')return}
+  let ok=false;try{await navigator.clipboard.writeText(text);ok=true}catch(e){}toast(ok?'招待リンクをコピーした！ LINEなどに貼って送ってね。送ったら「部屋に入る」':'合言葉「'+pw+'」を友だちに伝えてね',3500)}
+(()=>{const m=/[#&]room=([^&]+)/.exec(location.hash||'');if(!m)return;try{pvpPass=cleanPass(decodeURIComponent(m[1]))}catch(e){return}if(pvpPass.length<3)return;
+  setTimeout(()=>{if(typeof showTitle==='function'){showTitle('pOnline');const t=$('toPass');if(t)t.value=pvpPass;toast('合言葉「'+pvpPass+'」が入った。セーブを選んでね',3500)}},600)})();
+
 // ---------- online PvP battle ----------
 const findFish=id=>ALLF().find(f=>f.id===id);
 function mkRemote(f,x){const F=mkFighter(f,1,x,0);F.remote=true;F.raw={};F.st=new Proxy(F.raw,{set(t,k,v){bOutSt(k,v);return true},deleteProperty(){return true}});return F}
@@ -1842,17 +1854,23 @@ function pvpState(){const B=BTL,P=B.me,r=v=>+v.toFixed(2);return{x:r(P.x),y:r(P.
 const passCode=w=>{let h=0x811c9dc5,h2=5381;for(const ch of w){const c=ch.codePointAt(0);h=Math.imul(h^c,16777619)>>>0;h2=(Math.imul(h2,33)+c)>>>0}return h.toString(36)+h2.toString(36)};
 const cleanPass=v=>(typeof v==='string'?v.replace(/[\u0000-\u001f\u007f​-‏‪-‮⁠-⁯﻿]/g,'').trim().slice(0,20):'');
 let pvpPass='';
-async function pvpEnter(pass){if(!RM||!mpOn){toast('オンラインにつながっていない');return}
-  pass=cleanPass(pass);if(pass.length<3){toast('合言葉は3文字以上にしてね');return}
+async function pvpEnter(pass,quick){if(!RM||!mpOn){toast('オンラインにつながっていない');return}
+  pass=cleanPass(pass);if(!quick&&pass.length<3){toast('合言葉は3文字以上にしてね');return}
   const mine=bMine(bArena);if(!bPick||!mine.includes(bPick))bPick=mine[0]||null;if(!bPick){toast(BARENA[bArena].nm+'で出せる生き物がいない');return}
-  pvpPass=pass;let R2;try{R2=await RM.join('bt-'+passCode(pass))}catch(e){toast('部屋に入れなかった');return}
+  let R2;toast(quick?'対戦相手をさがしています…':'部屋に入っています…',2000);
+  if(quick){   // だれかと対戦：同じ水域の部屋を順番にのぞいて、あいている部屋に入る
+    for(let i=1;i<=12&&!R2;i++){let r;try{r=await RM.join('qm-'+bArena+'-'+i)}catch(e){toast('つながらなかった。通信を確かめてね',3000);return}
+      if(!r.status){R2=r;break}const t0=performance.now();while(performance.now()-t0<2500&&r.status()==='guest')await new Promise(z=>setTimeout(z,150));
+      if(r.status()==='full'||r.status()==='fail'){await r.leave();continue}R2=r}
+    if(!R2){toast('いまは部屋がいっぱい。少しあとでためしてね',3000);return}pass='だれかと対戦'}
+  else{pvpPass=pass;try{R2=await RM.join('bt-'+passCode(pass))}catch(e){toast('部屋に入れなかった。通信を確かめてね',3000);return}}
   const jt=Date.now();
   BTL={a:BARENA[bArena],lv:{nm:'対人戦',m:1,ai:1,rw:5000},pvp:true,host:true,pass,jt,R2,wait:true,me:mkFighter(bPick,1,7,1),foe:null,pr:[],rpr:[],fx:[],t:0,end:0,bub:[...Array(40)].map(()=>({x:Math.random()*BW,y:Math.random()*BH,s:.05+Math.random()*.12})),ai:{t:0},keys:{},joy:{x:0,y:0,id:null},btn:{},cnt:3,hits:[],fxo:[],hn:0,hin:0,fn:0,fin:0,frame:0,opp:null};
   $('menu').classList.add('hide');$('battle').classList.remove('hide');document.body.classList.add('inbattle');if(document.pointerLockElement)document.exitPointerLock();
   $('bNames').textContent=bPick.nm+'　VS　？？？';$('bSk1').textContent=SKD[BTL.me.T.sk[0]].nm;$('bSk2').textContent=SKD[BTL.me.T.sk[1]].nm;$('bRes').classList.add('hide');
   R2.presence({fid:bPick.id,nk:opt.nick,ar:bArena,jt,dead:0,hits:[],fx:[],pr:[],s:null}).catch(()=>{});
   sfx('whoosh');bResize();BTL.last=performance.now();const B0=BTL;requestAnimationFrame(n=>bLoop(n,B0))}
-function pvpWaitDraw(){const B=BTL,c=$('bC'),k=c.getContext('2d');k.fillStyle='#041018';k.fillRect(0,0,c.width,c.height);const el=$('bCnt');el.classList.remove('hide');el.style.fontSize='min(5vw,34px)';el.textContent=B.msg||('合言葉「'+B.pass+'」の部屋で、相手を待っています…')}
+function pvpWaitDraw(){const B=BTL,c=$('bC'),k=c.getContext('2d');k.fillStyle='#041018';k.fillRect(0,0,c.width,c.height);const el=$('bCnt');el.classList.remove('hide');el.style.fontSize='min(5vw,34px)';el.textContent=B.msg||(B.pass==='だれかと対戦'?BARENA[bArena].nm+'で対戦相手をさがしています…（同じ水域の人が来たら始まる）':'合言葉「'+B.pass+'」の部屋で、相手を待っています…')}
 const clampN=(v,mx)=>typeof v==='number'&&isFinite(v)?Math.max(0,Math.min(mx,v)):0;
 function bIn(h){const B=BTL,me=B.me,R=B.foe;if(!h||B.end||me.hp<=0)return;let refl=false;
   const b=clampN(h.b,130);if(b){if(me.dash>0&&me.dashSk&&SKD[me.dashSk]&&SKD[me.dashSk].inv)refl=true;else{const r=bCore(R,me,b,{melee:!!h.m,brk:!!h.brk});if(r<0)refl=true;else{me.vx+=Math.max(-12,Math.min(12,+h.kx||0));me.vy+=Math.max(-12,Math.min(12,+h.ky||0))}}}
@@ -1866,7 +1884,7 @@ function pvpSync(dt){const B=BTL;if(!B.R2)return;let peers=[];try{peers=B.R2.pee
   if(B.wait){const meP=peers.find(p=>p.sameTab),myPeer=meP?meP.peer:'';
     const cand=peers.filter(p=>!p.sameTab&&p.kind==='viewer'&&p.presence&&typeof p.presence.fid==='string'&&findFish(p.presence.fid)&&!p.presence.dead&&(!p.presence.s||p.presence.opp===myPeer)).sort((a,b)=>(a.presence.jt||0)-(b.presence.jt||0)||(a.peer<b.peer?-1:1));
     const busy=peers.filter(p=>!p.sameTab&&p.presence&&p.presence.s&&!p.presence.dead&&p.presence.opp!==myPeer).length;
-    const st2=B.R2.status?B.R2.status():'';if(st2==='full'){B.msg='この合言葉の部屋はいっぱい（もう2人で対戦中）。ちがう合言葉にしてね';return}if(st2==='fail'){B.msg='相手につながらない…（通信の環境によってはつながらないことがある。Wi-Fiを変えるか、降参してやり直してね）'}
+    const st2=B.R2.status?B.R2.status():'';if(st2==='full'){B.msg='この合言葉の部屋はいっぱい（もう2人で対戦中）。ちがう合言葉にしてね';return}if(st2==='fail'){B.msg='相手につながらない…。Wi-Fiとモバイル回線を切りかえて、もう一度入ってみてね（降参で戻れる。負けにはならない）'}
     if(busy>=2){B.msg='この合言葉の部屋は、いま対戦中。ちがう合言葉にしてね';B.R2.presence({fid:B.me.f.id,nk:opt.nick,ar:bArena,jt:B.jt}).catch(()=>{});return}
     const op=cand[0];
     if(op){const oa=BARENA[op.presence.ar]?op.presence.ar:bArena,iFirst=B.jt<(op.presence.jt||0)||(B.jt===(op.presence.jt||0)&&!op.isMe&&false);
@@ -1890,7 +1908,7 @@ function pvpSync(dt){const B=BTL;if(!B.R2)return;let peers=[];try{peers=B.R2.pee
     if(pr.dead&&!B.end&&B.cnt<=0)B.foeDead=1}
   const r=v=>+v.toFixed(2);B.R2.presence({fid:B.me.f.id,nk:opt.nick,ar:bArena,opp:B.opp,s:pvpState(),hits:B.hits,fx:B.fxo,pr:B.pr.slice(-10).map(p=>[r(p.x),r(p.y),r(p.vx),r(p.vy),p.s,p.small?1:0]),dead:B.end&&B.me.hp<=0?1:0}).catch(()=>{})}
 function pvpListHTML(){if(!RM||!mpOn)return STANDALONE||mpChecked?'<p class="note">このリンクでは対人戦は使えない（一人用で遊べる）。</p>':'<p class="note">オンラインにつないでいます…</p>';
-  return (STANDALONE?'<p class="note" style="margin:0 0 4px;color:#9fe0ff">GitHub版どうしで対戦できる（Claude版の人とはつながらない）。</p>':'')+'<p class="note" style="margin:0 0 6px">友だちと同じ「合言葉」を入れると、同じ部屋に入って対戦できる。先に入った人の水域で戦う。勝つと賞金 5,000円。負けた魚はけがをする。</p><div class="invrow"><input id="pvpPass" maxlength="20" placeholder="合言葉（3〜20文字）" value="'+esc(pvpPass)+'" autocomplete="off"><button class="primary" data-pvpgo'+(bPick?'':' disabled')+'>部屋に入る</button></div><p class="note" style="margin:4px 0 0">この魚で入る：'+(bPick?esc(bPick.nm)+'（'+BARENA[bArena].nm+'）':'—')+'</p>'}
+  return '<p class="note" style="margin:0 0 6px">「だれかと対戦」は同じ水域の人とすぐ対戦。友だちとは同じ「合言葉」で同じ部屋に入る。先に入った人の水域で戦う。勝つと賞金 5,000円。負けた魚はけがをする。</p><button class="primary" data-pvpquick style="width:100%;min-height:44px;margin-bottom:8px"'+(bPick?'':' disabled')+'>だれかと対戦（合言葉なし・すぐ始まる）</button><div class="invrow"><input id="pvpPass" maxlength="20" placeholder="友だちと対戦：合言葉（3〜20文字）" value="'+esc(pvpPass)+'" autocomplete="off"><button data-pvpgo'+(bPick?'':' disabled')+'>部屋に入る</button></div><div class="grp" style="margin-top:6px"><button data-pvplink>合言葉つきの招待リンクを送る</button></div><p class="note" style="margin:4px 0 0">この魚で入る：'+(bPick?esc(bPick.nm)+'（'+BARENA[bArena].nm+'）':'—')+'</p>'}
 // ---------- fish battle ----------
 const BARENA={
  sea:{nm:'海',sub:'岩とサンゴの海。サメもクジラもここで戦う',pools:()=>[SEA_FISH,HARBOR_FISH,DEEP_FISH],bg:['#0b4a6e','#05263c'],rocks:[[6,15.2,1.6],[25,15.6,2],[16,16.4,1.2]],weed:[],cur:0,murk:0},
@@ -2475,7 +2493,7 @@ document.addEventListener('click',e=>{
   if(e.target.closest('[data-recloud]')){cloudDone=false;saveWhere();$('slotList').innerHTML='<p class="note">さがしています…</p>';(async()=>{await Promise.race([cloudInit(),new Promise(r=>setTimeout(r,12000))]);cloudDone=true;renderSlots()})();return}
   {const mi=e.target.closest('[data-minv]');if(mi){mpInvite(mi.dataset.minv);return}const mg=e.target.closest('[data-mgo]');if(mg){const q=mpPeerList().find(p=>p.peer===mg.dataset.mgo);if(q&&LOCS[q.presence.loc])mpGoTo(q.presence.loc,q.presence.pt,Array.isArray(q.presence.p)?q.presence.p:null);return}}
   {const mc=e.target.closest('[data-mpc]');if(mc){opt.mpc=+mc.dataset.mpc;saveOpt();renderMp();return}
-   if(e.target.closest('[data-pvpgo]')){const i2=$('pvpPass');pvpEnter(i2?i2.value:'');return}}
+   if(e.target.closest('[data-pvpgo]')){const i2=$('pvpPass');pvpEnter(i2?i2.value:'');return}if(e.target.closest('[data-pvpquick]')){pvpEnter('',true);return}if(e.target.closest('[data-pvplink]')){pvpShareLink();return}}
   {const ks=e.target.closest('[data-kset]');if(ks){keyWait=ks.dataset.kset;renderKeys();return}if(e.target.closest('[data-kreset]')){opt.keys={};saveOpt();kBuild();renderKeys();return}const ly=e.target.closest('[data-lay]');if(ly){layOpen(ly.dataset.lay);return}}
   if(e.target.closest('[data-tourgo]')){tourStart();renderTour();return}
   if(e.target.closest('[data-tourclose]')){$('tourRes').classList.add('hide');lock();return}
