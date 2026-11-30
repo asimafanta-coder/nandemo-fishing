@@ -1822,33 +1822,36 @@ $('xfFile').addEventListener('change',async e=>{const f=e.target.files&&e.target
 // ---------- オンライン対戦の通信（インターネット上の中継サーバーを通す。GitHub版とClaude版が同じ部屋に入れる） ----------
 // 2人の端末を直接つながず、公開のMQTT中継サーバーを通してやりとりする → 家や学校のWi-Fiでもつながりやすい
 let mqttLib=null;
-function loadMqtt(){return mqttLib||(mqttLib=new Promise((res,rej)=>{if(window.mqtt)return res(window.mqtt);const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js';sc.onload=()=>window.mqtt?res(window.mqtt):rej(new Error('mqtt'));sc.onerror=()=>{mqttLib=null;rej(new Error('mqtt'))};document.head.appendChild(sc)}))}
+function loadScript(src){return new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=src;sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)})}
+function loadMqtt(){return mqttLib||(mqttLib=(async()=>{if(window.mqtt)return window.mqtt;for(const u of['https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js','https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js']){try{await loadScript(u);if(window.mqtt)return window.mqtt}catch(e){}}mqttLib=null;throw new Error('mqtt')})())}
+// 公開の中継サーバー3つ全部に同時につなぐ（どれか1つでも2人が同じサーバーにいれば会える）
 const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
-let mqttGood=0;   // 前につながったサーバーから試す
-async function mqttJoin(name){const M=await loadMqtt();const id='nf'+Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);const topic='nandemofishing/v2/'+String(name).replace(/[^a-z0-9-]/g,'');
-  let client=null,err=null;const order=[...BROKERS.slice(mqttGood),...BROKERS.slice(0,mqttGood)];
-  for(const url of order){try{client=await new Promise((res,rej)=>{const c=M.connect(url,{clientId:id,clean:true,connectTimeout:6000,reconnectPeriod:1500,keepalive:20});let done=false;
-      const t=setTimeout(()=>{if(!done){done=true;try{c.end(true)}catch(e){}rej(new Error('timeout'))}},7000);
-      c.on('connect',()=>{if(!done){done=true;clearTimeout(t);res(c)}});c.on('error',e=>{if(!done){done=true;clearTimeout(t);try{c.end(true)}catch(_){}rej(e)}})});mqttGood=BROKERS.indexOf(url);break}catch(e){err=e}}
-  if(!client)throw err||new Error('mqtt');
-  const others=new Map();let mine={},sendT=0,pend=false,left=false,lastSent={},echo=null,lat=.08;
-  // 変わったところだけ送る（小さいので速い）。1秒に1回は全部送る（あとから来た人・取りこぼし用）
-  const pub=full=>{if(left)return;const now=performance.now(),out={};for(const k in mine){const j=JSON.stringify(mine[k]);if(full||lastSent[k]!==j){out[k]=mine[k];lastSent[k]=j}}
-    out._t=Math.round(now);if(echo){out._e=[echo.t,Math.round(now-echo.rx)];echo=null}if(full)out._f=1;try{client.publish(topic+'/'+id,JSON.stringify(out),{qos:0})}catch(e){}};
-  client.on('message',(t,buf)=>{const from=t.slice(topic.length+1);if(from===id||!/^[a-z0-9]{6,40}$/.test(from))return;let d;try{d=JSON.parse(new TextDecoder().decode(buf))}catch(e){return}if(!d||typeof d!=='object')return;
-    if(d.bye){others.delete(from);return}const now=performance.now();
-    if(typeof d._t==='number')echo={t:d._t,rx:now};   // 相手の時刻を送り返して、往復の時間をはかる
+async function mqttJoin(name){const M=await loadMqtt();const id='nf'+Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
+  const topic='testtopic/nandemofishing/v3/'+String(name).replace(/[^a-z0-9-]/g,'');   // testtopic/ の下なら、どの公開サーバーでも使える
+  const others=new Map(),conns=[];let mine={},sendT=0,pend=false,left=false,lastSent={},echo=null,lat=.1;
+  const onMsg=c=>(t,buf)=>{const from=t.slice(topic.length+1);if(from===id){c._ok=true;return}if(!/^[a-z0-9]{6,40}$/.test(from))return;let d;try{d=JSON.parse(new TextDecoder().decode(buf))}catch(e){return}if(!d||typeof d!=='object')return;
+    if(d.bye){others.delete(from);return}const now=performance.now(),prev=others.get(from);
+    if(prev&&typeof d._t==='number'&&prev.lastT===d._t)return;   // 別のサーバーから届いた同じメッセージは捨てる
+    if(typeof d._t==='number')echo={t:d._t,rx:now};
     if(Array.isArray(d._e)&&typeof d._e[0]==='number'){const rtt=now-d._e[0]-(+d._e[1]||0);if(rtt>0&&rtt<3000)lat=lat*.8+Math.min(.4,rtt/2000)*.2}
-    const prev=others.get(from),raw=Object.assign({},prev&&!d._f?prev.raw:{},d);delete raw._t;delete raw._e;delete raw._f;
-    others.set(from,{peer:from,isMe:false,sameTab:false,kind:'viewer',guest:false,by:null,raw,presence:Object.freeze(raw),seen:now})});
-  client.on('connect',()=>{try{client.subscribe(topic+'/+',{qos:0})}catch(e){}pub(true)});   // つなぎ直したときも入り直す
-  await new Promise(r=>client.subscribe(topic+'/+',{qos:0},()=>r()));
+    const raw=Object.assign({},prev&&!d._f?prev.raw:{},d);delete raw._t;delete raw._e;delete raw._f;
+    others.set(from,{peer:from,isMe:false,sameTab:false,kind:'viewer',guest:false,by:null,raw,lastT:d._t,presence:Object.freeze(raw),seen:now})};
+  const sendAll=str=>{for(const c of conns)if(c.connected){try{c.publish(topic+'/'+id,str,{qos:0})}catch(e){}}};
+  const pub=full=>{if(left)return;const now=performance.now(),out={};for(const k in mine){const j=JSON.stringify(mine[k]);if(full||lastSent[k]!==j){out[k]=mine[k];lastSent[k]=j}}
+    out._t=Math.round(now*10)/10;if(echo){out._e=[echo.t,Math.round(now-echo.rx)];echo=null}if(full)out._f=1;sendAll(JSON.stringify(out))};
+  const open=url=>new Promise(res=>{let c;try{c=M.connect(url,{clientId:id,clean:true,connectTimeout:7000,reconnectPeriod:2000,keepalive:20,protocolVersion:4})}catch(e){return res(null)}
+    let done=false;const fin=v=>{if(!done){done=true;res(v)}};setTimeout(()=>fin(null),8000);
+    c.on('message',onMsg(c));c.on('connect',()=>{c.subscribe(topic+'/+',{qos:0},(err,granted)=>{const ok=!err&&!(granted&&granted[0]&&granted[0].qos===128);if(ok){if(!conns.includes(c))conns.push(c);pub(true)}fin(ok?c:null)})});c.on('error',()=>{});
+    setTimeout(()=>{if(!done)return;if(!conns.includes(c)&&!c.connected){try{c.end(true)}catch(e){}}},8500)});
+  const first=await new Promise(res=>{let n=0,got=false;for(const u of BROKERS)open(u).then(c=>{n++;if(c&&!got){got=true;res(c)}if(n===BROKERS.length&&!got)res(null)})});
+  if(!first)throw new Error('mqtt');
   const keep=setInterval(()=>pub(true),1000);   // 1秒ごとに全部送る（「ここにいるよ」＋取りこぼし直し）
   return{name,net:'online',
     peers(){const now=performance.now(),a=[{peer:id,isMe:true,sameTab:true,kind:'viewer',guest:false,by:null,presence:Object.freeze({...mine})}];for(const [k,v] of others){if(now-v.seen>5000){others.delete(k);continue}a.push(v)}return a},
     presence(pt){Object.assign(mine,pt);const now=performance.now();if(now-sendT>32){sendT=now;pub()}else if(!pend){pend=true;setTimeout(()=>{pend=false;sendT=performance.now();pub()},34)}return Promise.resolve()},
-    connected(){return client.connected},latency(){return lat},
-    leave(){if(left)return Promise.resolve();try{client.publish(topic+'/'+id,JSON.stringify({bye:1}),{qos:0})}catch(e){}left=true;clearInterval(keep);setTimeout(()=>{try{client.end(true)}catch(e){}},400);return Promise.resolve()}}}
+    latency(){return lat},
+    info(){return{servers:conns.filter(c=>c.connected).length,ok:conns.filter(c=>c.connected&&c._ok).length,people:others.size}},
+    leave(){if(left)return Promise.resolve();sendAll(JSON.stringify({bye:1}));left=true;clearInterval(keep);setTimeout(()=>{for(const c of conns){try{c.end(true)}catch(e){}}},400);return Promise.resolve()}}}
 /** 対戦部屋に入る：まずインターネットの中継サーバー（みんなが同じ部屋に入れる）。つながらなければClaudeの部屋。 */
 async function battleJoin(name){try{return await mqttJoin(name)}catch(e){if(CROOM){const r=await CROOM.join(name);r.net='claude';return r}throw e}}
 
@@ -1881,7 +1884,7 @@ async function pvpEnter(pass,quick){if(!RM||!mpOn){toast('オンラインにつ�
   $('bNames').textContent=bPick.nm+'　VS　？？？';$('bSk1').textContent=SKD[BTL.me.T.sk[0]].nm;$('bSk2').textContent=SKD[BTL.me.T.sk[1]].nm;$('bRes').classList.add('hide');
   R2.presence({fid:bPick.id,nk:opt.nick,ar:bArena,jt,dead:0,hits:[],fx:[],pr:[],s:null}).catch(()=>{});
   sfx('whoosh');bResize();BTL.last=performance.now();const B0=BTL;requestAnimationFrame(n=>bLoop(n,B0))}
-function pvpWaitDraw(){const B=BTL,c=$('bC'),k=c.getContext('2d');k.fillStyle='#041018';k.fillRect(0,0,c.width,c.height);const el=$('bCnt');el.classList.remove('hide');el.style.fontSize='min(5vw,34px)';el.textContent=B.msg||(B.pass==='だれかと対戦'?BARENA[bArena].nm+'で対戦相手をさがしています…（同じ水域の人が来たら始まる）':'合言葉「'+B.pass+'」の部屋で、相手を待っています…')}
+function pvpWaitDraw(){const B=BTL,c=$('bC'),k=c.getContext('2d');k.fillStyle='#041018';k.fillRect(0,0,c.width,c.height);const el=$('bCnt');el.classList.remove('hide');el.style.fontSize='min(5vw,34px)';const inf=B.R2&&B.R2.info?B.R2.info():null,tail=inf?'\n（中継サーバー '+inf.servers+'/3 につながっている・この部屋に自分のほか '+inf.people+'人）':'';el.style.whiteSpace='pre-line';el.textContent=(B.msg||(B.pass==='だれかと対戦'?BARENA[bArena].nm+'で対戦相手をさがしています…（同じ水域の人が来たら始まる）':'合言葉「'+B.pass+'」の部屋で、相手を待っています…'))+tail}
 const clampN=(v,mx)=>typeof v==='number'&&isFinite(v)?Math.max(0,Math.min(mx,v)):0;
 function bIn(h){const B=BTL,me=B.me,R=B.foe;if(!h||B.end||me.hp<=0)return;let refl=false;
   const b=clampN(h.b,130);if(b){if(me.dash>0&&me.dashSk&&SKD[me.dashSk]&&SKD[me.dashSk].inv)refl=true;else{const r=bCore(R,me,b,{melee:!!h.m,brk:!!h.brk});if(r<0)refl=true;else{me.vx+=Math.max(-12,Math.min(12,+h.kx||0));me.vy+=Math.max(-12,Math.min(12,+h.ky||0))}}}
