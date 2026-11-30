@@ -1831,17 +1831,23 @@ async function mqttJoin(name){const M=await loadMqtt();const id='nf'+Math.random
       const t=setTimeout(()=>{if(!done){done=true;try{c.end(true)}catch(e){}rej(new Error('timeout'))}},7000);
       c.on('connect',()=>{if(!done){done=true;clearTimeout(t);res(c)}});c.on('error',e=>{if(!done){done=true;clearTimeout(t);try{c.end(true)}catch(_){}rej(e)}})});mqttGood=BROKERS.indexOf(url);break}catch(e){err=e}}
   if(!client)throw err||new Error('mqtt');
-  const others=new Map();let mine={},sendT=0,pend=false,left=false;
-  const pub=()=>{if(left)return;try{client.publish(topic+'/'+id,JSON.stringify(mine),{qos:0})}catch(e){}};
+  const others=new Map();let mine={},sendT=0,pend=false,left=false,lastSent={},echo=null,lat=.08;
+  // 変わったところだけ送る（小さいので速い）。1秒に1回は全部送る（あとから来た人・取りこぼし用）
+  const pub=full=>{if(left)return;const now=performance.now(),out={};for(const k in mine){const j=JSON.stringify(mine[k]);if(full||lastSent[k]!==j){out[k]=mine[k];lastSent[k]=j}}
+    out._t=Math.round(now);if(echo){out._e=[echo.t,Math.round(now-echo.rx)];echo=null}if(full)out._f=1;try{client.publish(topic+'/'+id,JSON.stringify(out),{qos:0})}catch(e){}};
   client.on('message',(t,buf)=>{const from=t.slice(topic.length+1);if(from===id||!/^[a-z0-9]{6,40}$/.test(from))return;let d;try{d=JSON.parse(new TextDecoder().decode(buf))}catch(e){return}if(!d||typeof d!=='object')return;
-    if(d.bye){others.delete(from);return}others.set(from,{peer:from,isMe:false,sameTab:false,kind:'viewer',guest:false,by:null,presence:Object.freeze(d),seen:performance.now()})});
-  client.on('connect',()=>{try{client.subscribe(topic+'/+',{qos:0})}catch(e){}pub()});   // つなぎ直したときも入り直す
+    if(d.bye){others.delete(from);return}const now=performance.now();
+    if(typeof d._t==='number')echo={t:d._t,rx:now};   // 相手の時刻を送り返して、往復の時間をはかる
+    if(Array.isArray(d._e)&&typeof d._e[0]==='number'){const rtt=now-d._e[0]-(+d._e[1]||0);if(rtt>0&&rtt<3000)lat=lat*.8+Math.min(.4,rtt/2000)*.2}
+    const prev=others.get(from),raw=Object.assign({},prev&&!d._f?prev.raw:{},d);delete raw._t;delete raw._e;delete raw._f;
+    others.set(from,{peer:from,isMe:false,sameTab:false,kind:'viewer',guest:false,by:null,raw,presence:Object.freeze(raw),seen:now})});
+  client.on('connect',()=>{try{client.subscribe(topic+'/+',{qos:0})}catch(e){}pub(true)});   // つなぎ直したときも入り直す
   await new Promise(r=>client.subscribe(topic+'/+',{qos:0},()=>r()));
-  const keep=setInterval(pub,800);   // 「ここにいるよ」を送り続ける（あとから来た人にも見える）
+  const keep=setInterval(()=>pub(true),1000);   // 1秒ごとに全部送る（「ここにいるよ」＋取りこぼし直し）
   return{name,net:'online',
     peers(){const now=performance.now(),a=[{peer:id,isMe:true,sameTab:true,kind:'viewer',guest:false,by:null,presence:Object.freeze({...mine})}];for(const [k,v] of others){if(now-v.seen>5000){others.delete(k);continue}a.push(v)}return a},
-    presence(pt){Object.assign(mine,pt);const now=performance.now();if(now-sendT>60){sendT=now;pub()}else if(!pend){pend=true;setTimeout(()=>{pend=false;sendT=performance.now();pub()},65)}return Promise.resolve()},
-    connected(){return client.connected},
+    presence(pt){Object.assign(mine,pt);const now=performance.now();if(now-sendT>32){sendT=now;pub()}else if(!pend){pend=true;setTimeout(()=>{pend=false;sendT=performance.now();pub()},34)}return Promise.resolve()},
+    connected(){return client.connected},latency(){return lat},
     leave(){if(left)return Promise.resolve();try{client.publish(topic+'/'+id,JSON.stringify({bye:1}),{qos:0})}catch(e){}left=true;clearInterval(keep);setTimeout(()=>{try{client.end(true)}catch(e){}},400);return Promise.resolve()}}}
 /** 対戦部屋に入る：まずインターネットの中継サーバー（みんなが同じ部屋に入れる）。つながらなければClaudeの部屋。 */
 async function battleJoin(name){try{return await mqttJoin(name)}catch(e){if(CROOM){const r=await CROOM.join(name);r.net='claude';return r}throw e}}
@@ -1858,7 +1864,7 @@ async function pvpShareLink(){const i2=$('pvpPass');let pw=cleanPass(i2?i2.value
 // ---------- online PvP battle ----------
 const findFish=id=>ALLF().find(f=>f.id===id);
 function mkRemote(f,x){const F=mkFighter(f,1,x,0);F.remote=true;F.raw={};F.st=new Proxy(F.raw,{set(t,k,v){bOutSt(k,v);return true},deleteProperty(){return true}});return F}
-function pvpState(){const B=BTL,P=B.me,r=v=>+v.toFixed(2);return{x:r(P.x),y:r(P.y),f:P.face,hp:Math.max(0,Math.round(P.hp*10)/10),mx:P.S.hp,d:P.dash>0?(P.dashSk&&SKD[P.dashSk]&&SKD[P.dashSk].inv?P.dashSk:'x'):0,sw:P.swing>0?P.swingSk:0,fl:Object.keys(P.st).filter(k=>P.st[k]>0).slice(0,12),gb:P.grabbedBy?1:0}}
+function pvpState(){const B=BTL,P=B.me,r=v=>+v.toFixed(2),dsh=P.dash>0,vx=dsh?P.dashV[0]:P.vx,vy=dsh?P.dashV[1]:P.vy;return{x:r(P.x),y:r(P.y),vx:r(vx),vy:r(vy),f:P.face,hp:Math.max(0,Math.round(P.hp*10)/10),mx:P.S.hp,d:P.dash>0?(P.dashSk&&SKD[P.dashSk]&&SKD[P.dashSk].inv?P.dashSk:'x'):0,sw:P.swing>0?P.swingSk:0,fl:Object.keys(P.st).filter(k=>P.st[k]>0).slice(0,12),gb:P.grabbedBy?1:0}}
 const passCode=w=>{let h=0x811c9dc5,h2=5381;for(const ch of w){const c=ch.codePointAt(0);h=Math.imul(h^c,16777619)>>>0;h2=(Math.imul(h2,33)+c)>>>0}return h.toString(36)+h2.toString(36)};
 const cleanPass=v=>(typeof v==='string'?v.replace(/[\u0000-\u001f\u007f​-‏‪-‮⁠-⁯﻿]/g,'').trim().slice(0,20):'');
 let pvpPass='';
@@ -1905,7 +1911,12 @@ function pvpSync(dt){const B=BTL;if(!B.R2)return;let peers=[];try{peers=B.R2.pee
   const op=peers.find(p=>p.peer===B.opp);
   if(!op){if(!B.end&&B.cnt<=0){B.lostT=(B.lostT||0)+dt;if(B.lostT>2&&!B.lostMsg){B.lostMsg=1;toast('相手の通信が止まっている…',2500)}if(B.lostT>10){B.oppLeft=1;B.foeDead=1}}}
   else{B.lostT=0;B.lostMsg=0;const pr=op.presence||{},s2=pr.s,F=B.foe;
-    if(s2&&typeof s2==='object'){const tx=clampN(s2.x,BW),ty=clampN(s2.y,BH);if(Math.hypot(tx-F.x,ty-F.y)>4){F.x=tx;F.y=ty}else{F.x+=(tx-F.x)*Math.min(1,dt*14);F.y+=(ty-F.y)*Math.min(1,dt*14)}F.face=s2.f<0?-1:1;
+    if(s2&&typeof s2==='object'){const now=performance.now();
+      if(s2!==B.netS){B.netS=s2;B.net={x:clampN(s2.x,BW),y:clampN(s2.y,BH),vx:Math.max(-30,Math.min(30,+s2.vx||0)),vy:Math.max(-30,Math.min(30,+s2.vy||0)),rx:now}}
+      // 相手の位置を「届くまでの時間ぶん」先読みする（ラグを打ち消す）。外れたぶんはなめらかに直す
+      const N=B.net,lat=B.R2&&B.R2.latency?B.R2.latency():.08,ahead=Math.min(.3,lat+(now-N.rx)/1000),slow=bStat(F,'stun')||bStat(F,'sleep')?0:1;
+      const tx=Math.max(.8,Math.min(BW-.8,N.x+N.vx*ahead*slow)),ty=Math.max(.8,Math.min(BH-.8,N.y+N.vy*ahead*slow));
+      if(Math.hypot(tx-F.x,ty-F.y)>3.5){F.x=tx;F.y=ty}else{const k=Math.min(1,dt*22);F.x+=(tx-F.x)*k;F.y+=(ty-F.y)*k}F.vx=N.vx;F.vy=N.vy;F.face=s2.f<0?-1:1;
       const hp=clampN(s2.hp,1000);if(B.fhp!=null&&hp<B.fhp-.5){bFx(F.x,F.y-.9,'-'+Math.round(B.fhp-hp),'#fff');F.hitFx=.25}B.fhp=hp;F.hp=hp;F.S.hp=clampN(s2.mx,1000)||F.S.hp;
       F.dash=s2.d?.1:0;F.dashSk=typeof s2.d==='string'&&SKD[s2.d]?s2.d:null;F.swing=s2.sw&&SKD[s2.sw]?.15:0;F.swingSk=F.swing?s2.sw:null;for(const k in F.raw)delete F.raw[k];if(Array.isArray(s2.fl))s2.fl.slice(0,12).forEach(k=>{if(typeof k==='string'&&/^[a-z]{2,10}$/.test(k))F.raw[k]=.3})}
     if(Array.isArray(pr.hits))for(const h of pr.hits){if(h&&typeof h.n==='number'&&h.n>B.hin){B.hin=h.n;bIn(h)}}
