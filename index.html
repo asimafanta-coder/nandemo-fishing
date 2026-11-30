@@ -1819,24 +1819,32 @@ $('xfIn').addEventListener('input',e=>{const v=e.target.value.trim();if(v.starts
 $('xfFile').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const t=await f.text();$('xfIn').value=t.trim();xfRead(t);e.target.value=''});
 
 
-// ---------- GitHub版のオンライン対戦（PeerJS / WebRTC で2人を直接つなぐ） ----------
-let peerLib=null;
-function loadPeer(){return peerLib||(peerLib=new Promise((res,rej)=>{if(window.Peer)return res(window.Peer);const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';sc.onload=()=>window.Peer?res(window.Peer):rej(new Error('peerjs'));sc.onerror=()=>{peerLib=null;rej(new Error('peerjs'))};document.head.appendChild(sc)}))}
-const ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'turn:openrelay.metered.ca:80',username:'openrelayproject',credential:'openrelayproject'},{urls:'turn:openrelay.metered.ca:443',username:'openrelayproject',credential:'openrelayproject'},{urls:'turn:openrelay.metered.ca:443?transport=tcp',username:'openrelayproject',credential:'openrelayproject'}]};
-/** 対戦部屋に入る：まず端末どうしを直接つなぐ（GitHub版とClaude版が同じ部屋に入れる）。だめならClaudeの部屋を使う。 */
-async function battleJoin(name){try{return await peerJoin(name)}catch(e){if(CROOM)return await CROOM.join(name);throw e}}
-async function peerJoin(name){const Peer=await loadPeer();const hostId='nandemofishing-'+String(name).replace(/[^a-z0-9-]/g,'');
-  let peer=null,conn=null,myId='',other=null,otherId='',mine={},sendT=0,pend=false,role='host',t0=performance.now();
-  const send=()=>{if(conn&&conn.open){try{conn.send(mine)}catch(e){}}};
-  const wire=c=>{conn=c;c.on('data',d=>{if(d&&typeof d==='object'){other=Object.freeze(d);otherId=c.peer}});c.on('open',send);c.on('close',()=>{if(conn===c){conn=null;other=null}});c.on('error',()=>{})};
-  const start=id=>new Promise((res,rej)=>{const q=id?new Peer(id,{config:ICE,debug:0}):new Peer({config:ICE,debug:0});let done=false;q.on('open',()=>{done=true;res(q)});q.on('error',e=>{if(!done){done=true;try{q.destroy()}catch(_){}rej(e)}});setTimeout(()=>{if(!done){done=true;try{q.destroy()}catch(_){}rej(new Error('timeout'))}},12000)});
-  try{peer=await start(hostId);myId=hostId;peer.on('connection',c=>{if(conn&&conn.open){c.on('open',()=>{try{c.send({full:1})}catch(e){}setTimeout(()=>{try{c.close()}catch(e){}},400)});return}wire(c)})}
-  catch(e){if(e&&e.type==='unavailable-id'){role='guest';peer=await start(null);myId=peer.id;wire(peer.connect(hostId,{reliable:true}))}else throw e}
-  return{name,
-    peers(){const a=[{peer:myId,isMe:true,sameTab:true,kind:'viewer',guest:false,by:null,presence:Object.freeze({...mine})}];if(conn&&conn.open&&other&&!other.full)a.push({peer:otherId||'peer',isMe:false,sameTab:false,kind:'viewer',guest:false,by:null,presence:other});return a},
-    presence(pt){Object.assign(mine,pt);const now=performance.now();if(now-sendT>33){sendT=now;send()}else if(!pend){pend=true;setTimeout(()=>{pend=false;sendT=performance.now();send()},34)}return Promise.resolve()},
-    leave(){try{conn&&conn.close()}catch(e){}try{peer&&peer.destroy()}catch(e){}return Promise.resolve()},
-    status(){return other&&other.full?'full':conn&&conn.open?'open':role==='guest'&&performance.now()-t0>15000?'fail':role}}}
+// ---------- オンライン対戦の通信（インターネット上の中継サーバーを通す。GitHub版とClaude版が同じ部屋に入れる） ----------
+// 2人の端末を直接つながず、公開のMQTT中継サーバーを通してやりとりする → 家や学校のWi-Fiでもつながりやすい
+let mqttLib=null;
+function loadMqtt(){return mqttLib||(mqttLib=new Promise((res,rej)=>{if(window.mqtt)return res(window.mqtt);const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js';sc.onload=()=>window.mqtt?res(window.mqtt):rej(new Error('mqtt'));sc.onerror=()=>{mqttLib=null;rej(new Error('mqtt'))};document.head.appendChild(sc)}))}
+const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
+let mqttGood=0;   // 前につながったサーバーから試す
+async function mqttJoin(name){const M=await loadMqtt();const id='nf'+Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);const topic='nandemofishing/v2/'+String(name).replace(/[^a-z0-9-]/g,'');
+  let client=null,err=null;const order=[...BROKERS.slice(mqttGood),...BROKERS.slice(0,mqttGood)];
+  for(const url of order){try{client=await new Promise((res,rej)=>{const c=M.connect(url,{clientId:id,clean:true,connectTimeout:6000,reconnectPeriod:1500,keepalive:20});let done=false;
+      const t=setTimeout(()=>{if(!done){done=true;try{c.end(true)}catch(e){}rej(new Error('timeout'))}},7000);
+      c.on('connect',()=>{if(!done){done=true;clearTimeout(t);res(c)}});c.on('error',e=>{if(!done){done=true;clearTimeout(t);try{c.end(true)}catch(_){}rej(e)}})});mqttGood=BROKERS.indexOf(url);break}catch(e){err=e}}
+  if(!client)throw err||new Error('mqtt');
+  const others=new Map();let mine={},sendT=0,pend=false,left=false;
+  const pub=()=>{if(left)return;try{client.publish(topic+'/'+id,JSON.stringify(mine),{qos:0})}catch(e){}};
+  client.on('message',(t,buf)=>{const from=t.slice(topic.length+1);if(from===id||!/^[a-z0-9]{6,40}$/.test(from))return;let d;try{d=JSON.parse(new TextDecoder().decode(buf))}catch(e){return}if(!d||typeof d!=='object')return;
+    if(d.bye){others.delete(from);return}others.set(from,{peer:from,isMe:false,sameTab:false,kind:'viewer',guest:false,by:null,presence:Object.freeze(d),seen:performance.now()})});
+  client.on('connect',()=>{try{client.subscribe(topic+'/+',{qos:0})}catch(e){}pub()});   // つなぎ直したときも入り直す
+  await new Promise(r=>client.subscribe(topic+'/+',{qos:0},()=>r()));
+  const keep=setInterval(pub,800);   // 「ここにいるよ」を送り続ける（あとから来た人にも見える）
+  return{name,net:'online',
+    peers(){const now=performance.now(),a=[{peer:id,isMe:true,sameTab:true,kind:'viewer',guest:false,by:null,presence:Object.freeze({...mine})}];for(const [k,v] of others){if(now-v.seen>5000){others.delete(k);continue}a.push(v)}return a},
+    presence(pt){Object.assign(mine,pt);const now=performance.now();if(now-sendT>60){sendT=now;pub()}else if(!pend){pend=true;setTimeout(()=>{pend=false;sendT=performance.now();pub()},65)}return Promise.resolve()},
+    connected(){return client.connected},
+    leave(){if(left)return Promise.resolve();try{client.publish(topic+'/'+id,JSON.stringify({bye:1}),{qos:0})}catch(e){}left=true;clearInterval(keep);setTimeout(()=>{try{client.end(true)}catch(e){}},400);return Promise.resolve()}}}
+/** 対戦部屋に入る：まずインターネットの中継サーバー（みんなが同じ部屋に入れる）。つながらなければClaudeの部屋。 */
+async function battleJoin(name){try{return await mqttJoin(name)}catch(e){if(CROOM){const r=await CROOM.join(name);r.net='claude';return r}throw e}}
 
 // ---------- 合言葉つき招待リンク ----------
 const PLAY_URL='https://asimafanta-coder.github.io/nandemo-fishing/';
@@ -1858,14 +1866,11 @@ async function pvpEnter(pass,quick){if(!RM||!mpOn){toast('オンラインにつ�
   pass=cleanPass(pass);if(!quick&&pass.length<3){toast('合言葉は3文字以上にしてね');return}
   const mine=bMine(bArena);if(!bPick||!mine.includes(bPick))bPick=mine[0]||null;if(!bPick){toast(BARENA[bArena].nm+'で出せる生き物がいない');return}
   let R2;toast(quick?'対戦相手をさがしています…':'部屋に入っています…',2000);
-  if(quick){   // だれかと対戦：同じ水域の部屋を順番にのぞいて、あいている部屋に入る
-    for(let i=1;i<=12&&!R2;i++){let r;try{r=await RM.join('qm-'+bArena+'-'+i)}catch(e){toast('つながらなかった。通信を確かめてね',3000);return}
-      if(!r.status){R2=r;break}const t0=performance.now();while(performance.now()-t0<2500&&r.status()==='guest')await new Promise(z=>setTimeout(z,150));
-      if(r.status()==='full'||r.status()==='fail'){await r.leave();continue}R2=r}
-    if(!R2){toast('いまは部屋がいっぱい。少しあとでためしてね',3000);return}pass='だれかと対戦'}
+  if(quick){try{R2=await RM.join('qm-'+bArena)}catch(e){toast('つながらなかった。通信を確かめてね',3000);return}pass='だれかと対戦'}
   else{pvpPass=pass;try{R2=await RM.join('bt-'+passCode(pass))}catch(e){toast('部屋に入れなかった。通信を確かめてね',3000);return}}
+  if(R2.net==='claude')toast('Claudeの部屋につないだ（この場合はClaude版の人とだけ対戦できる）',3500);
   const jt=Date.now();
-  BTL={a:BARENA[bArena],lv:{nm:'対人戦',m:1,ai:1,rw:5000},pvp:true,host:true,pass,jt,R2,wait:true,me:mkFighter(bPick,1,7,1),foe:null,pr:[],rpr:[],fx:[],t:0,end:0,bub:[...Array(40)].map(()=>({x:Math.random()*BW,y:Math.random()*BH,s:.05+Math.random()*.12})),ai:{t:0},keys:{},joy:{x:0,y:0,id:null},btn:{},cnt:3,hits:[],fxo:[],hn:0,hin:0,fn:0,fin:0,frame:0,opp:null};
+  BTL={a:BARENA[bArena],lv:{nm:'対人戦',m:1,ai:1,rw:5000},pvp:true,host:true,pass,jt,R2,quick:!!quick,wait:true,me:mkFighter(bPick,1,7,1),foe:null,pr:[],rpr:[],fx:[],t:0,end:0,bub:[...Array(40)].map(()=>({x:Math.random()*BW,y:Math.random()*BH,s:.05+Math.random()*.12})),ai:{t:0},keys:{},joy:{x:0,y:0,id:null},btn:{},cnt:3,hits:[],fxo:[],hn:0,hin:0,fn:0,fin:0,frame:0,opp:null};
   $('menu').classList.add('hide');$('battle').classList.remove('hide');document.body.classList.add('inbattle');if(document.pointerLockElement)document.exitPointerLock();
   $('bNames').textContent=bPick.nm+'　VS　？？？';$('bSk1').textContent=SKD[BTL.me.T.sk[0]].nm;$('bSk2').textContent=SKD[BTL.me.T.sk[1]].nm;$('bRes').classList.add('hide');
   R2.presence({fid:bPick.id,nk:opt.nick,ar:bArena,jt,dead:0,hits:[],fx:[],pr:[],s:null}).catch(()=>{});
@@ -1882,23 +1887,24 @@ function bIn(h){const B=BTL,me=B.me,R=B.foe;if(!h||B.end||me.hp<=0)return;let re
   if(Array.isArray(h.pull)&&h.pull.length===2){me.pull=[clampN(h.pull[0],BW),clampN(h.pull[1],BH)];me.pullT=Math.min(.6,clampN(h.pd,1)||.45)}}
 function pvpSync(dt){const B=BTL;if(!B.R2)return;let peers=[];try{peers=B.R2.peers()}catch(e){}
   if(B.wait){const meP=peers.find(p=>p.sameTab),myPeer=meP?meP.peer:'';
-    const cand=peers.filter(p=>!p.sameTab&&p.kind==='viewer'&&p.presence&&typeof p.presence.fid==='string'&&findFish(p.presence.fid)&&!p.presence.dead&&(!p.presence.s||p.presence.opp===myPeer)).sort((a,b)=>(a.presence.jt||0)-(b.presence.jt||0)||(a.peer<b.peer?-1:1));
-    const busy=peers.filter(p=>!p.sameTab&&p.presence&&p.presence.s&&!p.presence.dead&&p.presence.opp!==myPeer).length;
-    const st2=B.R2.status?B.R2.status():'';if(st2==='full'){B.msg='この合言葉の部屋はいっぱい（もう2人で対戦中）。ちがう合言葉にしてね';return}if(st2==='fail'){B.msg='相手につながらない…。Wi-Fiとモバイル回線を切りかえて、もう一度入ってみてね（降参で戻れる。負けにはならない）'}
-    if(busy>=2){B.msg='この合言葉の部屋は、いま対戦中。ちがう合言葉にしてね';B.R2.presence({fid:B.me.f.id,nk:opt.nick,ar:bArena,jt:B.jt}).catch(()=>{});return}
-    const op=cand[0];
-    if(op){const oa=BARENA[op.presence.ar]?op.presence.ar:bArena,iFirst=B.jt<(op.presence.jt||0)||(B.jt===(op.presence.jt||0)&&!op.isMe&&false);
-      let host=(B.jt||0)<(op.presence.jt||0);if((B.jt||0)===(op.presence.jt||0)){const me=peers.find(p=>p.sameTab);host=me?me.peer<op.peer:true}
-      if(!host&&oa!==bArena){   // あとから入った人は、先に待っていた人の水域に合わせる
-        const mine=bMine(oa);if(!mine.length){B.msg='相手は「'+BARENA[oa].nm+'」で待っている。'+BARENA[oa].nm+'の生き物がいないので戦えない（降参で戻る）';B.R2.presence({fid:B.me.f.id,nk:opt.nick,ar:bArena,jt:B.jt}).catch(()=>{});return}
-        bArena=oa;B.a=BARENA[oa];bPick=mine.includes(bPick)?bPick:mine[0];B.me=mkFighter(bPick,1,7,1);$('bSk1').textContent=SKD[B.me.T.sk[0]].nm;$('bSk2').textContent=SKD[B.me.T.sk[1]].nm;toast('相手に合わせて「'+BARENA[oa].nm+'」で戦う（'+bPick.nm+'）',3200);B.R2.presence({fid:B.me.f.id,ar:oa}).catch(()=>{});return}
-      if(host&&oa!==bArena)return;   // 相手がこちらの水域に合わせるのを待つ
-      const f=findFish(op.presence.fid);if(!bPool(bArena).includes(f))return;
-      B.host=host;B.me.x=host?7:BW-7;B.me.face=host?1:-1;B.opp=op.peer;B.oppNick=cleanNick(op.presence.nk);B.foe=mkRemote(f,host?BW-7:7);B.foe.face=host?-1:1;B.wait=false;B.cnt=3;B.msg='';$('bCnt').style.fontSize='';$('bNames').textContent=B.me.f.nm+'　VS　'+B.oppNick+'の'+f.nm;sfx('whoosh')}
-    else{if(st2==='guest'&&!B.msg)B.msg='相手につないでいます…';B.R2.presence({fid:B.me.f.id,nk:opt.nick,ar:bArena,jt:B.jt}).catch(()=>{});return}}
+    const hello=x=>B.R2.presence(Object.assign({fid:B.me.f.id,nk:opt.nick,ar:bArena,jt:B.jt,s:null,dead:0},x||{})).catch(()=>{});
+    const ws=peers.filter(p=>p.sameTab||(p.kind==='viewer'&&p.presence&&typeof p.presence.fid==='string'&&findFish(p.presence.fid)&&!p.presence.dead&&(!p.presence.s||p.presence.opp===myPeer)))
+      .map(p=>({p,jt:p.sameTab?B.jt:(+p.presence.jt||0)})).sort((x,y)=>x.jt-y.jt||(x.p.peer<y.p.peer?-1:1));
+    const i=ws.findIndex(w=>w.p.sameTab),pt=i<0?null:ws[i%2===0?i+1:i-1];   // 来た順に2人ずつ組む（みんな同じ組み方になる）
+    if(!pt){B.msg='';hello({want:null});return}
+    const op=pt.p,oa=BARENA[op.presence.ar]?op.presence.ar:bArena,host=i%2===0;
+    if(!host&&oa!==bArena){const mine=bMine(oa);
+      if(!mine.length){B.msg='相手は「'+BARENA[oa].nm+'」の魚で待っている。'+BARENA[oa].nm+'の生き物がいないので戦えない（降参で戻る）';hello({want:null});return}
+      bArena=oa;B.a=BARENA[oa];bPick=mine.includes(bPick)?bPick:mine[0];B.me=mkFighter(bPick,1,7,1);$('bSk1').textContent=SKD[B.me.T.sk[0]].nm;$('bSk2').textContent=SKD[B.me.T.sk[1]].nm;toast('相手に合わせて「'+BARENA[oa].nm+'」で戦う（'+bPick.nm+'）',3200)}
+    hello({want:op.peer,ar:bArena,fid:B.me.f.id});
+    if(op.presence.want!==myPeer&&op.presence.opp!==myPeer){B.msg='相手とつないでいます…';return}   // おたがいに相手を選んだら始まる
+    if((op.presence.ar||bArena)!==bArena){B.msg='相手とつないでいます…';return}
+    const f=findFish(op.presence.fid);if(!f||!bPool(bArena).includes(f))return;
+    B.host=host;B.me.x=host?7:BW-7;B.me.face=host?1:-1;B.opp=op.peer;B.oppNick=cleanNick(op.presence.nk);B.foe=mkRemote(f,host?BW-7:7);B.foe.face=host?-1:1;B.wait=false;B.cnt=3;B.msg='';B.hin=0;B.fin=0;B.lastPr=null;
+    $('bCnt').style.fontSize='';$('bNames').textContent=B.me.f.nm+'　VS　'+B.oppNick+'の'+f.nm;sfx('whoosh')}
   const op=peers.find(p=>p.peer===B.opp);
-  if(!op){if(!B.end&&B.cnt<=0){B.lostT=(B.lostT||0)+dt;if(B.lostT>4){B.oppLeft=1;B.foeDead=1}}}
-  else{B.lostT=0;const pr=op.presence||{},s2=pr.s,F=B.foe;
+  if(!op){if(!B.end&&B.cnt<=0){B.lostT=(B.lostT||0)+dt;if(B.lostT>2&&!B.lostMsg){B.lostMsg=1;toast('相手の通信が止まっている…',2500)}if(B.lostT>10){B.oppLeft=1;B.foeDead=1}}}
+  else{B.lostT=0;B.lostMsg=0;const pr=op.presence||{},s2=pr.s,F=B.foe;
     if(s2&&typeof s2==='object'){const tx=clampN(s2.x,BW),ty=clampN(s2.y,BH);if(Math.hypot(tx-F.x,ty-F.y)>4){F.x=tx;F.y=ty}else{F.x+=(tx-F.x)*Math.min(1,dt*14);F.y+=(ty-F.y)*Math.min(1,dt*14)}F.face=s2.f<0?-1:1;
       const hp=clampN(s2.hp,1000);if(B.fhp!=null&&hp<B.fhp-.5){bFx(F.x,F.y-.9,'-'+Math.round(B.fhp-hp),'#fff');F.hitFx=.25}B.fhp=hp;F.hp=hp;F.S.hp=clampN(s2.mx,1000)||F.S.hp;
       F.dash=s2.d?.1:0;F.dashSk=typeof s2.d==='string'&&SKD[s2.d]?s2.d:null;F.swing=s2.sw&&SKD[s2.sw]?.15:0;F.swingSk=F.swing?s2.sw:null;for(const k in F.raw)delete F.raw[k];if(Array.isArray(s2.fl))s2.fl.slice(0,12).forEach(k=>{if(typeof k==='string'&&/^[a-z]{2,10}$/.test(k))F.raw[k]=.3})}
