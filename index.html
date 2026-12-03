@@ -1827,7 +1827,7 @@ function loadMqtt(){return mqttLib||(mqttLib=(async()=>{if(window.mqtt)return wi
 // 公開の中継サーバー3つ全部に同時につなぐ（どれか1つでも2人が同じサーバーにいれば会える）
 const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
 async function mqttJoin(name){const M=await loadMqtt();const id='nf'+Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
-  const topic='testtopic/nandemofishing/v3/'+String(name).replace(/[^a-z0-9-]/g,'');   // testtopic/ の下なら、どの公開サーバーでも使える
+  const topic='testtopic/nandemofishing/v4/'+String(name).replace(/[^a-z0-9-]/g,'');   // testtopic/ の下なら、どの公開サーバーでも使える
   const others=new Map(),conns=[];let mine={},sendT=0,pend=false,left=false,lastSent={},echo=null,lat=.1;
   const onMsg=c=>(t,buf)=>{const from=t.slice(topic.length+1);if(from===id){c._ok=true;return}if(!/^[a-z0-9]{6,40}$/.test(from))return;let d;try{d=JSON.parse(new TextDecoder().decode(buf))}catch(e){return}if(!d||typeof d!=='object')return;
     if(d.bye){others.delete(from);return}const now=performance.now(),prev=others.get(from);
@@ -1853,7 +1853,11 @@ async function mqttJoin(name){const M=await loadMqtt();const id='nf'+Math.random
     info(){return{servers:conns.filter(c=>c.connected).length,ok:conns.filter(c=>c.connected&&c._ok).length,people:others.size}},
     leave(){if(left)return Promise.resolve();sendAll(JSON.stringify({bye:1}));left=true;clearInterval(keep);setTimeout(()=>{for(const c of conns){try{c.end(true)}catch(e){}}},400);return Promise.resolve()}}}
 /** 対戦部屋に入る：まずインターネットの中継サーバー（みんなが同じ部屋に入れる）。つながらなければClaudeの部屋。 */
-async function battleJoin(name){try{return await mqttJoin(name)}catch(e){if(CROOM){const r=await CROOM.join(name);r.net='claude';return r}throw e}}
+let liveR2=null;
+function dropR2(r){if(!r)return;try{r.leave()}catch(e){}if(liveR2===r)liveR2=null}
+async function battleJoin(name){dropR2(liveR2);let r;try{r=await mqttJoin(name)}catch(e){if(!CROOM)throw e;r=await CROOM.join(name);r.net='claude'}
+  if(liveR2&&liveR2!==r)dropR2(liveR2);liveR2=r;return r}
+try{window.addEventListener('pagehide',()=>{dropR2(liveR2)})}catch(e){}
 
 // ---------- 合言葉つき招待リンク ----------
 const PLAY_URL='https://asimafanta-coder.github.io/nandemo-fishing/';
@@ -1871,12 +1875,17 @@ function pvpState(){const B=BTL,P=B.me,r=v=>+v.toFixed(2),dsh=P.dash>0,vx=dsh?P.
 const passCode=w=>{let h=0x811c9dc5,h2=5381;for(const ch of w){const c=ch.codePointAt(0);h=Math.imul(h^c,16777619)>>>0;h2=(Math.imul(h2,33)+c)>>>0}return h.toString(36)+h2.toString(36)};
 const cleanPass=v=>(typeof v==='string'?v.replace(/[\u0000-\u001f\u007f​-‏‪-‮⁠-⁯﻿]/g,'').trim().slice(0,20):'');
 let pvpPass='';
+let pvpJoining=false;
 async function pvpEnter(pass,quick){if(!RM||!mpOn){toast('オンラインにつながっていない');return}
+  if(pvpJoining){toast('いまつないでいるところ。少し待ってね',1500);return}
   pass=cleanPass(pass);if(!quick&&pass.length<3){toast('合言葉は3文字以上にしてね');return}
   const mine=bMine(bArena);if(!bPick||!mine.includes(bPick))bPick=mine[0]||null;if(!bPick){toast(BARENA[bArena].nm+'で出せる生き物がいない');return}
-  let R2;toast(quick?'対戦相手をさがしています…':'部屋に入っています…',2000);
+  if(BTL&&BTL.pvp&&BTL.R2){dropR2(BTL.R2);BTL.R2=null}
+  let R2;toast(quick?'対戦相手をさがしています…':'部屋に入っています…',2000);pvpJoining=true;try{
   if(quick){try{R2=await RM.join('qm-'+bArena)}catch(e){toast('つながらなかった。通信を確かめてね',3000);return}pass='だれかと対戦'}
   else{pvpPass=pass;try{R2=await RM.join('bt-'+passCode(pass))}catch(e){toast('部屋に入れなかった。通信を確かめてね',3000);return}}
+  }finally{pvpJoining=false}
+  if(!R2)return;
   if(R2.net==='claude')toast('Claudeの部屋につないだ（この場合はClaude版の人とだけ対戦できる）',3500);
   const jt=Date.now();
   BTL={a:BARENA[bArena],lv:{nm:'対人戦',m:1,ai:1,rw:5000},pvp:true,host:true,pass,jt,R2,quick:!!quick,wait:true,me:mkFighter(bPick,1,7,1),foe:null,pr:[],rpr:[],fx:[],t:0,end:0,bub:[...Array(40)].map(()=>({x:Math.random()*BW,y:Math.random()*BH,s:.05+Math.random()*.12})),ai:{t:0},keys:{},joy:{x:0,y:0,id:null},btn:{},cnt:3,hits:[],fxo:[],hn:0,hin:0,fn:0,fin:0,frame:0,opp:null};
@@ -1896,8 +1905,10 @@ function bIn(h){const B=BTL,me=B.me,R=B.foe;if(!h||B.end||me.hp<=0)return;let re
   if(Array.isArray(h.pull)&&h.pull.length===2){me.pull=[clampN(h.pull[0],BW),clampN(h.pull[1],BH)];me.pullT=Math.min(.6,clampN(h.pd,1)||.45)}}
 function pvpSync(dt){const B=BTL;if(!B.R2)return;let peers=[];try{peers=B.R2.peers()}catch(e){}
   if(B.wait){const meP=peers.find(p=>p.sameTab),myPeer=meP?meP.peer:'';
-    const hello=x=>B.R2.presence(Object.assign({fid:B.me.f.id,nk:opt.nick,ar:bArena,jt:B.jt,s:null,dead:0},x||{})).catch(()=>{});
-    const ws=peers.filter(p=>p.sameTab||(p.kind==='viewer'&&p.presence&&typeof p.presence.fid==='string'&&findFish(p.presence.fid)&&!p.presence.dead&&(!p.presence.s||p.presence.opp===myPeer)))
+    const nowP=performance.now(),hello=x=>B.R2.presence(Object.assign({fid:B.me.f.id,nk:opt.nick,ar:bArena,jt:B.jt,s:null,dead:0,hb:Math.floor(nowP/400)%1e6},x||{})).catch(()=>{});
+    const HB=B.hbSeen||(B.hbSeen=new Map());for(const p of peers){if(p.sameTab||!p.presence)continue;const v=p.presence.hb,o=HB.get(p.peer);if(!o)HB.set(p.peer,{v,t:-1e9,n:0});else if(o.v!==v){o.v=v;o.t=nowP;o.n++}}
+    const alive=p=>{const o=HB.get(p.peer);return!!o&&o.n>=2&&nowP-o.t<2500};   // ゲームが動いている人だけ（消え残りの接続や裏に回ったタブは選ばない）
+    const ws=peers.filter(p=>p.sameTab||(p.kind==='viewer'&&alive(p)&&p.presence&&typeof p.presence.fid==='string'&&findFish(p.presence.fid)&&!p.presence.dead&&(!p.presence.s||p.presence.opp===myPeer)))
       .map(p=>({p,jt:p.sameTab?B.jt:(+p.presence.jt||0)})).sort((x,y)=>x.jt-y.jt||(x.p.peer<y.p.peer?-1:1));
     const i=ws.findIndex(w=>w.p.sameTab),pt=i<0?null:ws[i%2===0?i+1:i-1];   // 来た順に2人ずつ組む（みんな同じ組み方になる）
     if(!pt){B.msg='';hello({want:null});return}
@@ -1911,6 +1922,7 @@ function pvpSync(dt){const B=BTL;if(!B.R2)return;let peers=[];try{peers=B.R2.pee
     const f=findFish(op.presence.fid);if(!f||!bPool(bArena).includes(f))return;
     B.host=host;B.me.x=host?7:BW-7;B.me.face=host?1:-1;B.opp=op.peer;B.oppNick=cleanNick(op.presence.nk);B.foe=mkRemote(f,host?BW-7:7);B.foe.face=host?-1:1;B.wait=false;B.cnt=3;B.msg='';B.hin=0;B.fin=0;B.lastPr=null;
     $('bCnt').style.fontSize='';$('bNames').textContent=B.me.f.nm+'　VS　'+B.oppNick+'の'+f.nm;sfx('whoosh')}
+  if(!B.end){const hb=Math.floor(performance.now()/400)%1e6;if(B.hbMine!==hb){B.hbMine=hb;B.R2.presence({hb}).catch(()=>{})}}
   const op=peers.find(p=>p.peer===B.opp);
   if(!op){if(!B.end&&B.cnt<=0){B.lostT=(B.lostT||0)+dt;if(B.lostT>2&&!B.lostMsg){B.lostMsg=1;toast('相手の通信が止まっている…',2500)}if(B.lostT>10){B.oppLeft=1;B.foeDead=1}}}
   else{B.lostT=0;B.lostMsg=0;const pr=op.presence||{},s2=pr.s,F=B.foe;
@@ -2055,7 +2067,7 @@ function battleQuit(win){if(!BTL)return;const B=BTL;B.end=1;let rw=0;
   if(win){rw=B.lv.rw;save.money+=rw;save.stats.bwins=(save.stats.bwins||0)+1;save.stats.bwinTypes=save.stats.bwinTypes||{};save.stats.bwinTypes[bArena]=1;store();sfx('catch',true)}else{sfx('snap');save.lost[B.me.f.id]=1;store()}
   $('bAgain').classList.toggle('hide',!win||!!B.pvp);
   $('bResT').textContent=win?'勝利！':'負けてしまった…';$('bResM').textContent=win?(B.pvp?(B.oppNick||'相手')+'の':'')+B.me.f.nm+'が'+B.foe.f.nm+'に勝った！'+(B.oppLeft?'（相手が退出）':'')+' 賞金 '+rw.toLocaleString()+'円':(B.pvp?(B.oppNick||'相手')+'の':'')+B.foe.f.nm+'に負けた。'+B.me.f.nm+'はけがをして、もうバトルに出せない（もう一度釣ると復活する）';$('bRes').classList.remove('hide');checkAch()}
-function battleClose(){if(BTL&&BTL.pvp){const r2=BTL.R2;setTimeout(()=>{try{r2&&r2.leave()}catch(e){}},600);mpPvp=null}BTL=null;$('battle').classList.add('hide');document.body.classList.remove('inbattle');$('menu').classList.remove('hide');renderBattle();if(typeof renderRec==='function')renderRec()}
+function battleClose(){if(BTL&&BTL.pvp){const r2=BTL.R2;setTimeout(()=>dropR2(r2),600);mpPvp=null}BTL=null;$('battle').classList.add('hide');document.body.classList.remove('inbattle');$('menu').classList.remove('hide');renderBattle();if(typeof renderRec==='function')renderRec()}
 const bDist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function bStat(F,k){return(F.st[k]||0)>0}
 function bStun(O,t){if(O.T.pas==='seagod')return;O.st.stun=Math.max(O.st.stun||0,t);O.vx=O.vy=0;O.dash=0;if(O.grab){O.grab.o.grabbedBy=null;O.grab=null}O.sucking=0}
@@ -2218,7 +2230,7 @@ $('battle').addEventListener('contextmenu',e=>e.preventDefault());
 {const bj=$('bJoy'),kn=$('bKnob');bj.addEventListener('pointerdown',e=>{if(!BTL)return;BTL.joy.id=e.pointerId;bj.setPointerCapture(e.pointerId);mvJ(e)});const mvJ=e=>{if(!BTL||BTL.joy.id!==e.pointerId)return;const r=bj.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),m=r.width/2,l=Math.min(m,Math.hypot(dx,dy))||1,a=Math.atan2(dy,dx);BTL.joy.x=Math.cos(a)*l/m;BTL.joy.y=Math.sin(a)*l/m;kn.style.transform='translate('+Math.cos(a)*l*.6+'px,'+Math.sin(a)*l*.6+'px)'};
  bj.addEventListener('pointermove',mvJ);const upJ=()=>{if(BTL){BTL.joy.x=BTL.joy.y=0;BTL.joy.id=null}kn.style.transform=''};bj.addEventListener('pointerup',upJ);bj.addEventListener('pointercancel',upJ);
  [['bSk1','a'],['bSk2','b'],['bDash','d']].forEach(([id,k])=>{const el=$(id);el.addEventListener('pointerdown',e=>{e.preventDefault();if(BTL)BTL.btn[k]=1});const u=()=>{if(BTL)BTL.btn[k]=0};el.addEventListener('pointerup',u);el.addEventListener('pointerleave',u);el.addEventListener('pointercancel',u)});
- $('bQuit').addEventListener('click',()=>{if(!BTL)return;if(BTL.pvp&&BTL.wait){battleClose();return}if(BTL.end)battleClose();else{BTL.me.hp=0;battleQuit(false)}});$('bBack').addEventListener('click',battleClose);$('bAgain').addEventListener('click',()=>{BTL=null;battleStart()})}
+ $('bQuit').addEventListener('click',()=>{if(!BTL)return;if(BTL.pvp&&BTL.wait){battleClose();return}if(BTL.end)battleClose();else{BTL.me.hp=0;battleQuit(false)}});$('bBack').addEventListener('click',battleClose);$('bAgain').addEventListener('click',()=>{if(BTL&&BTL.pvp){battleClose();return}BTL=null;battleStart()})}
 
 // ---------- update ----------
 function update(dt,t){
